@@ -1,0 +1,8 @@
+_windows_ref/
+output/
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/

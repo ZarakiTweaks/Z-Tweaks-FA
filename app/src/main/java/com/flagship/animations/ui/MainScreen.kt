@@ -1,0 +1,286 @@
+package com.flagship.animations.ui
+
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.WifiOff
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.flagship.animations.adb.ConnectionMode
+import com.flagship.animations.ui.components.AnimationPhysicsLab
+import com.flagship.animations.ui.components.DockTab
+import com.flagship.animations.ui.components.LiquidFloatingDock
+import com.flagship.animations.ui.components.MorphingTopBar
+import com.flagship.animations.ui.components.OptimizationSectionHeader
+import com.flagship.animations.ui.components.SettingsTabContent
+import com.flagship.animations.ui.components.TerminalBottomSheet
+import com.flagship.animations.ui.components.TransitionPlayerPipelineCard
+import com.flagship.animations.ui.components.TweakFeatureCard
+import com.flagship.animations.ui.components.TweaksTabContent
+import com.flagship.animations.ui.theme.AmberWarn
+import kotlinx.coroutines.launch
+import kotlin.math.absoluteValue
+
+@Composable
+fun MainScreen(viewModel: MainViewModel) {
+    val state by viewModel.uiState.collectAsState()
+    val tabs = DockTab.entries
+    val pagerState = rememberPagerState(initialPage = 0, pageCount = { tabs.size })
+    val coroutineScope = rememberCoroutineScope()
+
+    var showThemesSubTab by remember { mutableStateOf(false) }
+    var showTerminalSheet by remember { mutableStateOf(false) }
+    val connected = state.connectionMode != ConnectionMode.NONE
+
+    fun scrollToTab(tab: DockTab) {
+        if (tab != DockTab.SETTINGS) showThemesSubTab = false
+        coroutineScope.launch {
+            pagerState.animateScrollToPage(
+                page = tab.ordinal,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            )
+        }
+    }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            Column(modifier = Modifier.background(MaterialTheme.colorScheme.background.copy(alpha = 0.92f))) {
+                MorphingTopBar(
+                    connectionMode = state.connectionMode,
+                    onDisconnect = { viewModel.disconnect() },
+                    onOpenTerminal = { showTerminalSheet = true },
+                    onStatusPillClick = {
+                        showThemesSubTab = false
+                        scrollToTab(DockTab.SETTINGS)
+                    }
+                )
+                if (state.isBusy) {
+                    LinearProgressIndicator(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                    )
+                    state.logs.lastOrNull()?.let { latest ->
+                        Text(
+                            text = latest,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.secondary,
+                            maxLines = 1,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { showTerminalSheet = true }
+                                .padding(horizontal = 16.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+                beyondViewportPageCount = 1
+            ) { page ->
+                val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction).absoluteValue
+                val tab = tabs[page]
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            val scale = 1f - (pageOffset * 0.04f).coerceIn(0f, 0.04f)
+                            scaleX = scale
+                            scaleY = scale
+                            alpha = (1f - pageOffset * 0.35f).coerceIn(0.65f, 1f)
+                        }
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    if (!connected && tab != DockTab.SETTINGS) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(AmberWarn.copy(alpha = 0.12f))
+                                .border(1.dp, AmberWarn.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+                                .clickable {
+                                    showThemesSubTab = false
+                                    scrollToTab(DockTab.SETTINGS)
+                                }
+                                .padding(14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                Icon(Icons.Default.WifiOff, contentDescription = null, tint = AmberWarn, modifier = Modifier.size(20.dp))
+                                Spacer(Modifier.width(10.dp))
+                                Column {
+                                    Text(
+                                        text = "ADB Not Connected",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = AmberWarn
+                                    )
+                                    Text(
+                                        text = "Swipe to Settings or tap to pair via Notification Panel / USB",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = AmberWarn)
+                        }
+                    }
+
+                    when (tab) {
+                        DockTab.TRANSITION_PLAYER -> {
+                            AnimationPhysicsLab()
+                            TransitionPlayerPipelineCard(
+                                connected = connected,
+                                isBusy = state.isBusy,
+                                assetStatus = state.assetStatus,
+                                deviceInfo = state.deviceInfo,
+                                tpSteps = state.tpSteps,
+                                onInstallAndStart = viewModel::installAndStartTransitionPlayer,
+                                onRestartScript = viewModel::restartTransitionPlayerScript,
+                                onStopAndClean = viewModel::cleanTransitionPlayer
+                            )
+                        }
+
+                        DockTab.TWEAKS -> {
+                            TweaksTabContent(
+                                tweaks = state.tweaks,
+                                connected = connected,
+                                isBusy = state.isBusy,
+                                onRefresh = viewModel::refreshTweaksState,
+                                onToggleAod = { viewModel.setAodEnabled(it) },
+                                onUpdateAodOptions = viewModel::updateAodOptions,
+                                onApplyAnimLevel = viewModel::applyAnimLevel,
+                                onToggleGlassBlur = viewModel::toggleGlassBlur,
+                                onToggleLiveBlur = viewModel::toggleLiveBlur,
+                                onToggleContourGlow = viewModel::toggleContourGlow,
+                                onToggleLiveAlertBlur = viewModel::toggleLiveAlertBlur,
+                                onRestartSystemUi = viewModel::restartSystemUi,
+                                onApplyShelfMode = viewModel::applyShelfMode
+                            )
+                        }
+
+                        DockTab.OPTIMIZATION -> {
+                            OptimizationSectionHeader(
+                                connected = connected,
+                                isBusy = state.isBusy,
+                                onRestoreStock = viewModel::restoreStock,
+                                onRebootDevice = viewModel::rebootDevice
+                            )
+                            viewModel.getTweaks().forEach { tweak ->
+                                TweakFeatureCard(
+                                    tweak = tweak,
+                                    isInjected = tweak.id in state.injectedTweakIds,
+                                    connected = connected,
+                                    isBusy = state.isBusy,
+                                    compileMode = state.compileMode,
+                                    onCompileModeChange = viewModel::setCompileMode,
+                                    onApply = { viewModel.applyTweak(tweak) }
+                                )
+                            }
+                        }
+
+                        DockTab.SETTINGS -> {
+                            SettingsTabContent(
+                                showThemesSubTab = showThemesSubTab,
+                                onToggleThemesSubTab = { showThemesSubTab = it },
+                                selectedTheme = state.selectedTheme,
+                                onSelectTheme = viewModel::selectTheme,
+                                connectionMode = state.connectionMode,
+                                isBusy = state.isBusy,
+                                pairPort = state.discoveredPairPort,
+                                connectPort = state.discoveredConnectPort,
+                                pairingCode = state.pairingCodeInput,
+                                deviceInfo = state.deviceInfo,
+                                onPairPortChange = viewModel::updatePairPort,
+                                onConnectPortChange = viewModel::updateConnectPort,
+                                onPairingCodeChange = viewModel::updatePairingCode,
+                                onOpenDevOptions = viewModel::openDeveloperOptions,
+                                onPairViaNotification = viewModel::launchNotificationPairingHelper,
+                                onPairAndConnect = viewModel::pairAndConnectWireless,
+                                onAutoConnect = viewModel::autoConnectWireless,
+                                onConnectUsbOrTcp = { viewModel.connectUsbOrLocalTcp() },
+                                onConnectShizuku = viewModel::connectShizuku,
+                                onRefreshDevice = viewModel::refreshDeviceInfo,
+                                onOpenTelegramContact = viewModel::openTelegramContact
+                            )
+                        }
+                    }
+
+                    // Bottom clearance for the 3D Liquid Glass Floating Dock
+                    Spacer(Modifier.height(104.dp))
+                }
+            }
+
+            LiquidFloatingDock(
+                selectedTab = tabs[pagerState.currentPage],
+                pageOffset = pagerState.currentPageOffsetFraction,
+                onSelectTab = ::scrollToTab,
+                modifier = Modifier.align(Alignment.BottomCenter)
+            )
+        }
+    }
+
+    if (showTerminalSheet) {
+        TerminalBottomSheet(
+            logs = state.logs,
+            connected = connected,
+            onDismiss = { showTerminalSheet = false },
+            onClearLogs = viewModel::clearLogs,
+            onRunCommand = viewModel::runCustomShell
+        )
+    }
+}
