@@ -19,7 +19,8 @@
 
 ### Root (`su`) Support & Settings Root Tab
 - **Direct Root Execution (`RootBridge` + `ConnectionMode.ROOT`)**:
-  - Execute system tweaks, shell commands, and `persist.sys.oplus.anim_level` directly via `su` (Magisk / KernelSU / APatch) without needing TransitionPlayer.
+  - **Auto-Connect on Startup**: Automatically detects and connects via Root (`su`) on launch when superuser access is granted by KernelSU, Magisk, or APatch—no manual connection step required.
+  - Execute system tweaks, shell commands, and `persist.sys.oplus.anim_level` directly via `su` without needing TransitionPlayer.
   - Automatic value snapshotting for one-tap stock restore.
 - **Dedicated Root Tab in Settings**:
   - Shows `su` binary detection and path, UID 0 grant status, root manager hint, SELinux state, and one-tap **Connect Using Root (su)** / **Re-check Status**.

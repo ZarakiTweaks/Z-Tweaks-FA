@@ -170,20 +170,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             appendLog("[WARN] mDNS discovery unavailable: ${it.message}")
         }
         refreshTelemetry()
-        refreshRootStatus()
+        viewModelScope.launch {
+            val status = RootBridge.inspectRootStatus()
+            _uiState.update { it.copy(rootStatus = status) }
+            if (!adb.checkConnected()) {
+                if (adb.hasSavedSession()) {
+                    appendLog("Restoring previous session...")
+                    val ok = adb.ensureConnected()
+                    if (ok) {
+                        appendLog("[RECONNECTED] Persistent session restored.")
+                    }
+                }
+                if (!adb.checkConnected() && status.isGranted && adb.connectRoot()) {
+                    appendLog("[AUTO-CONNECTED] Root access granted (${status.managerHint}) — superuser shell active.")
+                }
+            }
+        }
         viewModelScope.launch {
             while (true) {
                 kotlinx.coroutines.delay(10_000L)
                 refreshTelemetry()
-            }
-        }
-        if (!adb.checkConnected() && adb.hasSavedSession()) {
-            viewModelScope.launch {
-                appendLog("Restoring previous session...")
-                val ok = adb.ensureConnected()
-                if (ok) {
-                    appendLog("[RECONNECTED] Persistent session restored.")
-                }
             }
         }
     }
