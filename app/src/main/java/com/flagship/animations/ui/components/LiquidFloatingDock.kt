@@ -1,6 +1,5 @@
 package com.flagship.animations.ui.components
 
-import android.os.Build
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -45,8 +44,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -104,40 +101,28 @@ fun LiquidFloatingDock(
                     spotColor = secondary.copy(alpha = 0.45f)
                 )
                 .clip(dockShape)
+                // 40% opacity frosted glass background
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            surfaceVariant.copy(alpha = 0.40f),
+                            surface.copy(alpha = 0.40f)
+                        )
+                    )
+                )
                 // Clean subtle glass bevel outline
                 .border(
                     width = 1.25.dp,
                     brush = Brush.verticalGradient(
                         colors = listOf(
-                            Color.White.copy(alpha = 0.38f),
-                            primary.copy(alpha = 0.24f),
+                            Color.White.copy(alpha = 0.35f),
+                            primary.copy(alpha = 0.20f),
                             Color.Black.copy(alpha = 0.25f)
                         )
                     ),
                     shape = dockShape
                 )
         ) {
-            // Frosted glass backdrop layer with 50% increased blur (33.dp) + deeper translucent tint
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .then(
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            Modifier.blur(radius = 33.dp, edgeTreatment = BlurredEdgeTreatment.Rectangle)
-                        } else {
-                            Modifier
-                        }
-                    )
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.14f),
-                                surfaceVariant.copy(alpha = 0.78f),
-                                surface.copy(alpha = 0.86f)
-                            )
-                        )
-                    )
-            )
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
