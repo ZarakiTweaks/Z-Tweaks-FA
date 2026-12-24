@@ -171,6 +171,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         refreshTelemetry()
         refreshRootStatus()
+        viewModelScope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(10_000L)
+                refreshTelemetry()
+            }
+        }
         if (!adb.checkConnected() && adb.hasSavedSession()) {
             viewModelScope.launch {
                 appendLog("Restoring previous session...")

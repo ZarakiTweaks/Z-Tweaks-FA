@@ -62,9 +62,9 @@ fun StackedAnimatedOption(
                 // Normalize position: 0f = top edge, 1f = bottom edge
                 val norm = (centerY / screenHeightPx).coerceIn(-0.2f, 1.2f)
 
-                // Cards near the top (< 0.18) or bottom (> 0.82) compress into a stack
-                val topDist = ((0.18f - norm) / 0.25f).coerceIn(0f, 1f)
-                val bottomDist = ((norm - 0.82f) / 0.25f).coerceIn(0f, 1f)
+                // Cards near the top (< 0.22) or bottom (> 0.78) compress into a deeper stack
+                val topDist = ((0.22f - norm) / 0.24f).coerceIn(0f, 1f)
+                val bottomDist = ((norm - 0.78f) / 0.24f).coerceIn(0f, 1f)
                 val edgeDist = maxOf(topDist, bottomDist)
 
                 scrollFactor = 1f - edgeDist
@@ -77,12 +77,12 @@ fun StackedAnimatedOption(
             .graphicsLayer {
                 val e = entrance.value
                 val s = scrollFactor
-                val combined = (e * (0.86f + 0.14f * s)).coerceIn(0.84f, 1f)
+                val combined = (e * (0.80f + 0.20f * s)).coerceIn(0.78f, 1f)
                 scaleX = combined
                 scaleY = combined
-                // Subtle stack tuck toward the center when scrolling past top/bottom edges
-                translationY = ((1f - e) * 24f) + ((1f - s) * 18f * -edgeDirection)
-                alpha = (e * (0.45f + 0.55f * s)).coerceIn(0.35f, 1f)
+                // Pronounced stack tuck toward the center when scrolling past top/bottom edges
+                translationY = ((1f - e) * 24f) + ((1f - s) * 28f * -edgeDirection)
+                alpha = (e * (0.30f + 0.70f * s)).coerceIn(0.28f, 1f)
                 transformOrigin = TransformOrigin(0.5f, if (edgeDirection < 0f) 1f else 0f)
             }
     ) {
