@@ -86,7 +86,10 @@ fun SettingsTabContent(
     onConnectRoot: () -> Unit,
     onRefreshRootStatus: () -> Unit,
     onRefreshDevice: () -> Unit,
-    onOpenTelegramContact: () -> Unit
+    onOpenTelegramContact: () -> Unit,
+    isCheckingUpdate: Boolean = false,
+    updateCheckStatus: String = "Tap to check GitHub releases",
+    onCheckForUpdates: () -> Unit = {}
 ) {
     val activeSubPage = when {
         showRootSubTab -> SettingsSubPage.ROOT
@@ -328,6 +331,53 @@ fun SettingsTabContent(
                             Text("Open Telegram Channel")
                             Spacer(Modifier.width(6.dp))
                             Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                        }
+                    }
+                }
+
+                // App Updates (GitHub) Card
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), RoundedCornerShape(20.dp))
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = "App Updates",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            Text(
+                                text = "GitHub",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Text(
+                            text = updateCheckStatus,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Button(
+                            onClick = onCheckForUpdates,
+                            enabled = !isCheckingUpdate,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(if (isCheckingUpdate) "Checking GitHub..." else "Check for Updates")
                         }
                     }
                 }

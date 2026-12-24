@@ -25,11 +25,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.WifiOff
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -288,7 +291,10 @@ fun MainScreen(viewModel: MainViewModel) {
                                 onConnectRoot = viewModel::connectRoot,
                                 onRefreshRootStatus = viewModel::refreshRootStatus,
                                 onRefreshDevice = viewModel::refreshDeviceInfo,
-                                onOpenTelegramContact = viewModel::openTelegramContact
+                                onOpenTelegramContact = viewModel::openTelegramContact,
+                                isCheckingUpdate = state.isCheckingUpdate,
+                                updateCheckStatus = state.updateCheckStatus,
+                                onCheckForUpdates = { viewModel.checkForUpdates(silent = false) }
                             )
                         }
                     }
@@ -314,6 +320,37 @@ fun MainScreen(viewModel: MainViewModel) {
             onDismiss = { showTerminalSheet = false },
             onClearLogs = viewModel::clearLogs,
             onRunCommand = viewModel::runCustomShell
+        )
+    }
+
+    val updateInfo = state.updateInfo
+    if (state.showUpdateDialog && updateInfo != null) {
+        AlertDialog(
+            onDismissRequest = viewModel::dismissUpdateDialog,
+            title = {
+                Text(
+                    text = "Update Available (${updateInfo.title})",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = updateInfo.releaseNotes.ifBlank {
+                        "A new version (v${updateInfo.latestVersion}) is available on GitHub."
+                    },
+                    style = MaterialTheme.typography.bodySmall
+                )
+            },
+            confirmButton = {
+                Button(onClick = viewModel::openUpdateDownload) {
+                    Text("Update Now")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::dismissUpdateDialog) {
+                    Text("Dismiss")
+                }
+            }
         )
     }
 }

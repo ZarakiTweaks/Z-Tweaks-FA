@@ -17,6 +17,8 @@ import com.flagship.animations.adb.RootStatus
 import com.flagship.animations.adb.ShizukuBridge
 import com.flagship.animations.adb.WirelessDiscoveryHelper
 import com.flagship.animations.ui.components.DeviceTelemetry
+import com.flagship.animations.update.AppUpdateChecker
+import com.flagship.animations.update.AppUpdateInfo
 import com.flagship.animations.engine.AssetStatus
 import com.flagship.animations.engine.DeviceSecurityInfo
 import com.flagship.animations.engine.OptimizationEngine
@@ -60,6 +62,10 @@ data class UiState(
     val deviceInfo: DeviceSecurityInfo? = null,
     val rootStatus: RootStatus = RootStatus(),
     val telemetry: DeviceTelemetry = DeviceTelemetry(),
+    val updateInfo: AppUpdateInfo? = null,
+    val showUpdateDialog: Boolean = false,
+    val isCheckingUpdate: Boolean = false,
+    val updateCheckStatus: String = "Tap to check GitHub releases",
     val tpSteps: Map<TpPipelineStep, StepState> = TpPipelineStep.entries.associateWith { StepState.IDLE },
     val injectedTweakIds: Set<String> = emptySet(),
     val compileMode: String = "everything",
@@ -192,6 +198,64 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 refreshTelemetry()
             }
         }
+        checkForUpdates(silent = true)
+    }
+
+    fun checkForUpdates(silent: Boolean = false) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isCheckingUpdate = true, updateCheckStatus = "Checking GitHub...") }
+            val currentVersion = runCatching {
+                val ctx = getApplication<Application>()
+                ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "4.1.0"
+            }.getOrDefault("4.1.0")
+            val result = AppUpdateChecker.checkLatestRelease(currentVersion)
+            result.onSuccess { info ->
+                if (info != null) {
+                    _uiState.update {
+                        it.copy(
+                            isCheckingUpdate = false,
+                            updateInfo = info,
+                            showUpdateDialog = true,
+                            updateCheckStatus = "Update available: v${info.latestVersion}"
+                        )
+                    }
+                    appendLog("[UPDATE] New version available: v${info.latestVersion}")
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            isCheckingUpdate = false,
+                            updateCheckStatus = "Up to date (v$currentVersion)"
+                        )
+                    }
+                    if (!silent) appendLog("[UPDATE] You are on the latest version (v$currentVersion).")
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(
+                        isCheckingUpdate = false,
+                        updateCheckStatus = if (silent) "Offline / check failed" else "Check failed: ${err.message}"
+                    )
+                }
+                if (!silent) appendLog("[UPDATE] Check failed: ${err.message}")
+            }
+        }
+    }
+
+    fun dismissUpdateDialog() {
+        _uiState.update { it.copy(showUpdateDialog = false) }
+    }
+
+    fun openUpdateDownload() {
+        val info = _uiState.value.updateInfo ?: return
+        val url = info.apkDownloadUrl ?: info.releaseUrl
+        val ctx = getApplication<Application>()
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { ctx.startActivity(intent) }.onFailure {
+            appendLog("[UPDATE] Could not open download URL: ${it.message}")
+        }
+        _uiState.update { it.copy(showUpdateDialog = false) }
     }
 
     fun refreshTelemetry() {
