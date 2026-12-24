@@ -117,22 +117,16 @@ fun LiquidFloatingDock(
                     shape = dockShape
                 )
         ) {
-            // Frosted glass blur layer (API 31+ RenderEffect blur, graceful translucent fallback below)
+            // Frosted glass backdrop layer with deeper translucent tint + specular sheen
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .then(
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            Modifier.blur(radius = 22.dp, edgeTreatment = BlurredEdgeTreatment.Rectangle)
-                        } else {
-                            Modifier
-                        }
-                    )
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
-                                surfaceVariant.copy(alpha = 0.56f),
-                                surface.copy(alpha = 0.48f)
+                                Color.White.copy(alpha = 0.14f),
+                                surfaceVariant.copy(alpha = 0.78f),
+                                surface.copy(alpha = 0.86f)
                             )
                         )
                     )
