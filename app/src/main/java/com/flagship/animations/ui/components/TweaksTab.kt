@@ -72,6 +72,7 @@ fun TweaksTabContent(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         // 1. Always-On Display (AOD) Section
+        StackedAnimatedOption(index = 0) {
         TweaksSectionCard(
             title = "Always-On Display (AOD)",
             icon = Icons.Default.Brightness2,
@@ -105,8 +106,10 @@ fun TweaksTabContent(
                 onCheckedChange = { onUpdateAodOptions(tweaks.aodFullScreen, it) }
             )
         }
+        }
 
         // 2. Animations Section (persist.sys.oplus.anim_level)
+        StackedAnimatedOption(index = 1) {
         TweaksSectionCard(
             title = "Animations (anim_level)",
             icon = Icons.Default.Animation,
@@ -189,8 +192,10 @@ fun TweaksTabContent(
                 }
             }
         }
+        }
 
         // 3. Blurs & SystemUI Effects Section
+        StackedAnimatedOption(index = 2) {
         TweaksSectionCard(
             title = "Blurs & SystemUI Effects",
             icon = Icons.Default.BlurOn,
@@ -256,8 +261,10 @@ fun TweaksTabContent(
                 }
             }
         }
+        }
 
         // 4. Shelf (-1 Screen) Section
+        StackedAnimatedOption(index = 3) {
         TweaksSectionCard(
             title = "Shelf",
             icon = Icons.Default.Brightness2,
@@ -284,8 +291,9 @@ fun TweaksTabContent(
                 Triple("1", "OnePlus Shelf", "Replaces Google Discover with Shelf (type=1, left_enable=1)."),
                 Triple("0", "Off (Disable Discover)", "Removes left-swipe screen completely (type=0, left_enable=0)."),
                 Triple("2", "Google Discover", "Restores default Google Discover feed (type=2, left_enable=1).")
-            ).forEach { (mode, title, desc) ->
+            ).forEachIndexed { idx, (mode, title, desc) ->
                 val selected = tweaks.assistantScreenType == mode
+                StackedAnimatedOption(index = idx + 4) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -311,7 +319,9 @@ fun TweaksTabContent(
                         Icon(Icons.Default.CheckCircle, contentDescription = null, tint = EmeraldOk, modifier = Modifier.size(18.dp))
                     }
                 }
+                }
             }
+        }
         }
     }
 }

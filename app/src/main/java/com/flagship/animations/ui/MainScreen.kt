@@ -52,6 +52,7 @@ import com.flagship.animations.ui.components.LiquidFloatingDock
 import com.flagship.animations.ui.components.MorphingTopBar
 import com.flagship.animations.ui.components.OptimizationSectionHeader
 import com.flagship.animations.ui.components.SettingsTabContent
+import com.flagship.animations.ui.components.StackedAnimatedOption
 import com.flagship.animations.ui.components.TerminalBottomSheet
 import com.flagship.animations.ui.components.TweakFeatureCard
 import com.flagship.animations.ui.components.TweaksTabContent
@@ -231,22 +232,26 @@ fun MainScreen(viewModel: MainViewModel) {
                         }
 
                         DockTab.OPTIMIZATION -> {
-                            OptimizationSectionHeader(
-                                connected = connected,
-                                isBusy = state.isBusy,
-                                onRestoreStock = viewModel::restoreStock,
-                                onRebootDevice = viewModel::rebootDevice
-                            )
-                            viewModel.getTweaks().forEach { tweak ->
-                                TweakFeatureCard(
-                                    tweak = tweak,
-                                    isInjected = tweak.id in state.injectedTweakIds,
+                            StackedAnimatedOption(index = 0) {
+                                OptimizationSectionHeader(
                                     connected = connected,
                                     isBusy = state.isBusy,
-                                    compileMode = state.compileMode,
-                                    onCompileModeChange = viewModel::setCompileMode,
-                                    onApply = { viewModel.applyTweak(tweak) }
+                                    onRestoreStock = viewModel::restoreStock,
+                                    onRebootDevice = viewModel::rebootDevice
                                 )
+                            }
+                            viewModel.getTweaks().forEachIndexed { idx, tweak ->
+                                StackedAnimatedOption(index = idx + 1) {
+                                    TweakFeatureCard(
+                                        tweak = tweak,
+                                        isInjected = tweak.id in state.injectedTweakIds,
+                                        connected = connected,
+                                        isBusy = state.isBusy,
+                                        compileMode = state.compileMode,
+                                        onCompileModeChange = viewModel::setCompileMode,
+                                        onApply = { viewModel.applyTweak(tweak) }
+                                    )
+                                }
                             }
                         }
 

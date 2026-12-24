@@ -544,14 +544,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun applyAnimLevel(level: String) {
         viewModelScope.launch {
             _uiState.update { it.copy(isBusy = true) }
-            val tpActive = tpSetup.isTpActive()
-            val res = if (tpActive) {
-                adb.execShell("""sh ${TransitionPlayerSetup.REMOTE_TP_SH} exec "setprop persist.sys.oplus.anim_level $level"""")
-            } else {
+            val isRoot = _uiState.value.connectionMode == ConnectionMode.ROOT
+            if (!tweaksBackupPrefs.contains("prop:persist.sys.oplus.anim_level")) {
+                val orig = adb.execShell("getprop persist.sys.oplus.anim_level").output.trim()
+                tweaksBackupPrefs.edit().putString("prop:persist.sys.oplus.anim_level", orig).apply()
+            }
+            val res = if (isRoot) {
                 adb.execShell("setprop persist.sys.oplus.anim_level $level")
+            } else {
+                val tpActive = tpSetup.isTpActive()
+                if (tpActive) {
+                    adb.execShell("""sh ${TransitionPlayerSetup.REMOTE_TP_SH} exec "setprop persist.sys.oplus.anim_level $level"""")
+                } else {
+                    adb.execShell("setprop persist.sys.oplus.anim_level $level")
+                }
             }
             val verified = adb.execShell("getprop persist.sys.oplus.anim_level").output.trim()
-            appendLog("[ANIM] Set persist.sys.oplus.anim_level=$level -> readback='$verified' (exit=${res.exitCode})")
+            val modeTag = if (isRoot) "[ROOT] " else ""
+            appendLog("[ANIM] ${modeTag}Set persist.sys.oplus.anim_level=$level -> readback='$verified' (exit=${res.exitCode})")
             _uiState.update { s ->
                 s.copy(isBusy = false, tweaks = s.tweaks.copy(animLevel = verified.ifBlank { level }))
             }
