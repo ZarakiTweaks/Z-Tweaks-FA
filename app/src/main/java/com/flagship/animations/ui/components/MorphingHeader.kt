@@ -89,6 +89,7 @@ fun MorphingTopBar(
             ConnectionMode.USB_OTG -> Color(0xFF152C3D)
             ConnectionMode.TCP_LOCAL -> Color(0xFF2A1E47)
             ConnectionMode.SHIZUKU -> Color(0xFF1A2A4A)
+            ConnectionMode.ROOT -> Color(0xFF10382B)
         }
     }
     val dotColor by transition.animateColor(
@@ -101,6 +102,7 @@ fun MorphingTopBar(
             ConnectionMode.USB_OTG -> CyanAccent
             ConnectionMode.TCP_LOCAL -> VioletGlow
             ConnectionMode.SHIZUKU -> Color(0xFF60A5FA)
+            ConnectionMode.ROOT -> EmeraldOk
         }
     }
 
@@ -129,7 +131,7 @@ fun MorphingTopBar(
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
-                    text = "Flagship Animations",
+                    text = "v4.0.0 • Flagship Tweaks",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -189,6 +191,7 @@ fun MorphingTopBar(
                         ConnectionMode.USB_OTG -> "USB OTG"
                         ConnectionMode.TCP_LOCAL -> "TCP 5555"
                         ConnectionMode.SHIZUKU -> "Shizuku"
+                        ConnectionMode.ROOT -> "Root"
                     },
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,

@@ -2,6 +2,7 @@ package com.flagship.animations.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -37,6 +38,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.flagship.animations.ui.TweaksState
@@ -251,9 +259,10 @@ fun TweaksTabContent(
 
         // 4. Shelf (-1 Screen) Section
         TweaksSectionCard(
-            title = "Shelf (-1 Screen)",
+            title = "Shelf",
             icon = Icons.Default.Brightness2,
             iconTint = CyanAccent,
+            leading = { ShelfLogo() },
             trailing = {
                 IconButton(onClick = onRefresh, enabled = connected && !isBusy, modifier = Modifier.size(28.dp)) {
                     Icon(Icons.Default.Refresh, contentDescription = "Refresh Shelf", tint = VioletGlow)
@@ -307,12 +316,58 @@ fun TweaksTabContent(
     }
 }
 
+/** Folder-inspired Shelf mark based on the supplied reference image. */
+@Composable
+private fun ShelfLogo(modifier: Modifier = Modifier) {
+    Canvas(
+        modifier = modifier
+            .size(36.dp)
+            .semantics { contentDescription = "Shelf" }
+    ) {
+        val w = size.width
+        val h = size.height
+        val unit = minOf(w, h)
+        drawCircle(
+            brush = Brush.linearGradient(
+                colors = listOf(Color(0xFF2867D8), Color(0xFF4930A5), Color(0xFF32165F)),
+                start = Offset(0f, 0f),
+                end = Offset(w, h)
+            )
+        )
+        // Rear folder tabs create the layered-paper silhouette.
+        drawRoundRect(
+            brush = Brush.verticalGradient(listOf(Color(0xFF8C78E8), Color(0xFF6550C5))),
+            topLeft = Offset(w * 0.34f, h * 0.25f),
+            size = Size(w * 0.40f, h * 0.29f),
+            cornerRadius = CornerRadius(unit * 0.075f)
+        )
+        drawRoundRect(
+            brush = Brush.verticalGradient(listOf(Color(0xFFB49AF4), Color(0xFF8970DB))),
+            topLeft = Offset(w * 0.27f, h * 0.35f),
+            size = Size(w * 0.49f, h * 0.34f),
+            cornerRadius = CornerRadius(unit * 0.085f)
+        )
+        // Front panel uses a soft pink-violet gradient like the reference.
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                colors = listOf(Color(0xFFF0B6F3), Color(0xFFD982E8)),
+                start = Offset(w * 0.22f, h * 0.50f),
+                end = Offset(w * 0.82f, h * 0.91f)
+            ),
+            topLeft = Offset(w * 0.18f, h * 0.47f),
+            size = Size(w * 0.64f, h * 0.40f),
+            cornerRadius = CornerRadius(unit * 0.09f)
+        )
+    }
+}
+
 @Composable
 private fun TweaksSectionCard(
     title: String,
     icon: ImageVector,
     iconTint: androidx.compose.ui.graphics.Color,
     trailing: (@Composable () -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
     Card(
@@ -332,14 +387,18 @@ private fun TweaksSectionCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(iconTint.copy(alpha = 0.16f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(18.dp))
+                    if (leading != null) {
+                        leading()
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(iconTint.copy(alpha = 0.16f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(18.dp))
+                        }
                     }
                     Spacer(Modifier.width(10.dp))
                     Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)

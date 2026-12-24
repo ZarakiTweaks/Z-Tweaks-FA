@@ -12,8 +12,8 @@ android {
         applicationId = "com.z.tweaks"
         minSdk = 26
         targetSdk = 35
-        versionCode = 322
-        versionName = "3.2.2"
+        versionCode = 400
+        versionName = "4.0.0"
     }
 
     // Sign with the ORIGINAL Z-Tweaks key when it is present, so new builds install as

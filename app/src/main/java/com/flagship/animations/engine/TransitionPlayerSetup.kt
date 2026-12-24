@@ -390,14 +390,39 @@ class TransitionPlayerSetup(private val context: Context) {
         // and causes multi-second launcher/SystemUI freezes.
         execBounded("input keyevent KEYCODE_WAKEUP", 5_000L)
         delay(250)
-        execBounded("input keyevent KEYCODE_HOME", 5_000L)
-        delay(450)
 
-        onLog("[Auto-Launch] Triggering TransitionPlayer handle capture (fast path)...")
-        execBounded("monkey -p $TP_PACKAGE_NAME -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1", 8_000L)
-        delay(1000)
+        // 1. Redirect to Home screen
+        onLog("[Auto-Launch] Returning to Home screen...")
         execBounded("input keyevent KEYCODE_HOME", 5_000L)
-        delay(450)
+        delay(600)
+
+        // 2. Open OPlus Games / Games app
+        onLog("[Auto-Launch] Launching OPlus Games...")
+        val gamesLaunchRes = execBounded(
+            "cmd package resolve-activity --brief com.oplus.games 2>/dev/null || cmd package resolve-activity --brief com.coloros.games 2>/dev/null",
+            5_000L
+        ).output.trim()
+
+        val gamesComponent = gamesLaunchRes.lines().lastOrNull { it.contains("/") }?.trim()
+        if (!gamesComponent.isNullOrBlank()) {
+            execBounded("am start -n $gamesComponent", 8_000L)
+        } else {
+            // Fallbacks: intent by package, monkey launcher trigger, or direct action
+            execBounded("monkey -p com.oplus.games -c android.intent.category.LAUNCHER 1 2>/dev/null || monkey -p com.coloros.games -c android.intent.category.LAUNCHER 1 2>/dev/null || am start -a android.intent.action.MAIN -c android.intent.category.APP_GAMES 2>/dev/null", 8_000L)
+        }
+        delay(1200)
+
+        // 3. Return to Z-Tweaks app to complete launch reading
+        val myPkg = context.packageName
+        onLog("[Auto-Launch] Re-opening $myPkg to complete launch transition capture...")
+        val myLaunchIntent = context.packageManager.getLaunchIntentForPackage(myPkg)
+        val myComponent = myLaunchIntent?.component?.flattenToString()
+        if (!myComponent.isNullOrBlank()) {
+            execBounded("am start -n $myComponent", 8_000L)
+        } else {
+            execBounded("monkey -p $myPkg -c android.intent.category.LAUNCHER 1", 8_000L)
+        }
+        delay(1000)
 
         val statusOut = execBounded("sh $REMOTE_TP_SH status", 8_000L).output.trim()
         onLog("Server status: $statusOut")

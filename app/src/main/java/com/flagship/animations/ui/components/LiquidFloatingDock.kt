@@ -33,7 +33,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoFixHigh
-import androidx.compose.material.icons.filled.RocketLaunch
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Icon
@@ -60,7 +60,7 @@ import com.flagship.animations.ui.theme.VioletGlow
 import kotlin.math.roundToInt
 
 enum class DockTab(val label: String, val icon: ImageVector) {
-    TRANSITION_PLAYER("Player", Icons.Default.RocketLaunch),
+    HOME("Home", Icons.Default.Home),
     TWEAKS("Tweaks", Icons.Default.AutoFixHigh),
     OPTIMIZATION("Optimize", Icons.Default.Tune),
     SETTINGS("Settings", Icons.Default.Settings)

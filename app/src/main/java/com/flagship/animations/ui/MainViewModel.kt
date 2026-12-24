@@ -12,8 +12,11 @@ import androidx.lifecycle.viewModelScope
 import com.flagship.animations.adb.AdbClientManager
 import com.flagship.animations.adb.ConnectionMode
 import com.flagship.animations.adb.PairingNotificationHelper
+import com.flagship.animations.adb.RootBridge
+import com.flagship.animations.adb.RootStatus
 import com.flagship.animations.adb.ShizukuBridge
 import com.flagship.animations.adb.WirelessDiscoveryHelper
+import com.flagship.animations.ui.components.DeviceTelemetry
 import com.flagship.animations.engine.AssetStatus
 import com.flagship.animations.engine.DeviceSecurityInfo
 import com.flagship.animations.engine.OptimizationEngine
@@ -55,12 +58,14 @@ data class UiState(
         tpStartShPresent = false
     ),
     val deviceInfo: DeviceSecurityInfo? = null,
+    val rootStatus: RootStatus = RootStatus(),
+    val telemetry: DeviceTelemetry = DeviceTelemetry(),
     val tpSteps: Map<TpPipelineStep, StepState> = TpPipelineStep.entries.associateWith { StepState.IDLE },
     val injectedTweakIds: Set<String> = emptySet(),
     val compileMode: String = "everything",
     val selectedTheme: AppThemeId = AppThemeId.ZT_VIOLET,
     val tweaks: TweaksState = TweaksState(),
-    val logs: List<String> = listOf("Ready. Connect via Wireless Debugging or USB Debugging.")
+    val logs: List<String> = listOf("Ready. Connect via Root, Shizuku, Wireless ADB, or USB Debugging.")
 )
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
@@ -164,14 +169,42 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         runCatching { discoveryHelper.startDiscovery() }.onFailure {
             appendLog("[WARN] mDNS discovery unavailable: ${it.message}")
         }
+        refreshTelemetry()
+        refreshRootStatus()
         if (!adb.checkConnected() && adb.hasSavedSession()) {
             viewModelScope.launch {
-                appendLog("Restoring previous ADB session...")
+                appendLog("Restoring previous session...")
                 val ok = adb.ensureConnected()
                 if (ok) {
-                    appendLog("[RECONNECTED] Persistent ADB session restored.")
+                    appendLog("[RECONNECTED] Persistent session restored.")
                 }
             }
+        }
+    }
+
+    fun refreshTelemetry() {
+        val t = runCatching { DeviceTelemetry.read(getApplication()) }.getOrNull() ?: return
+        _uiState.update { it.copy(telemetry = t) }
+    }
+
+    fun refreshRootStatus() {
+        viewModelScope.launch {
+            val status = RootBridge.inspectRootStatus()
+            _uiState.update { it.copy(rootStatus = status) }
+        }
+    }
+
+    fun connectRoot() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true) }
+            val status = RootBridge.inspectRootStatus()
+            _uiState.update { it.copy(rootStatus = status) }
+            if (status.isGranted && adb.connectRoot()) {
+                appendLog("[CONNECTED] Root (su) shell active (${status.managerHint}, ${status.suPath}).")
+            } else {
+                appendLog("[ERROR] Root access not granted or su binary not found.")
+            }
+            _uiState.update { it.copy(isBusy = false) }
         }
     }
 

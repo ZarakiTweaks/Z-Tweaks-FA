@@ -23,38 +23,52 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.flagship.animations.adb.ConnectionMode
+import com.flagship.animations.adb.RootStatus
 import com.flagship.animations.engine.DeviceSecurityInfo
+import com.flagship.animations.ui.theme.AmberWarn
 import com.flagship.animations.ui.theme.AppThemeId
 import com.flagship.animations.ui.theme.CyanAccent
+import com.flagship.animations.ui.theme.EmeraldOk
+import com.flagship.animations.ui.theme.RoseError
+
+private enum class SettingsSubPage { MAIN, THEMES, ROOT }
 
 @Composable
 fun SettingsTabContent(
     showThemesSubTab: Boolean,
     onToggleThemesSubTab: (Boolean) -> Unit,
+    showRootSubTab: Boolean,
+    onToggleRootSubTab: (Boolean) -> Unit,
     selectedTheme: AppThemeId,
     onSelectTheme: (AppThemeId) -> Unit,
     connectionMode: ConnectionMode,
+    rootStatus: RootStatus,
     isBusy: Boolean,
     pairPort: String,
     connectPort: String,
@@ -69,26 +83,102 @@ fun SettingsTabContent(
     onAutoConnect: () -> Unit,
     onConnectUsbOrTcp: () -> Unit,
     onConnectShizuku: () -> Unit,
+    onConnectRoot: () -> Unit,
+    onRefreshRootStatus: () -> Unit,
     onRefreshDevice: () -> Unit,
     onOpenTelegramContact: () -> Unit
 ) {
+    val activeSubPage = when {
+        showRootSubTab -> SettingsSubPage.ROOT
+        showThemesSubTab -> SettingsSubPage.THEMES
+        else -> SettingsSubPage.MAIN
+    }
     AnimatedContent(
-        targetState = showThemesSubTab,
+        targetState = activeSubPage,
         transitionSpec = {
             fadeIn(spring(stiffness = Spring.StiffnessMediumLow)) togetherWith
                 fadeOut(spring(stiffness = Spring.StiffnessMediumLow))
         },
-        label = "settings_themes_transition"
-    ) { inThemes ->
-        if (inThemes) {
-            ThemesSubTab(
-                selectedTheme = selectedTheme,
-                onSelectTheme = onSelectTheme,
-                onBack = { onToggleThemesSubTab(false) }
-            )
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                // Themes Entry Card
+        label = "settings_subpage_transition"
+    ) { page ->
+        when (page) {
+            SettingsSubPage.THEMES -> {
+                ThemesSubTab(
+                    selectedTheme = selectedTheme,
+                    onSelectTheme = onSelectTheme,
+                    onBack = { onToggleThemesSubTab(false) }
+                )
+            }
+            SettingsSubPage.ROOT -> {
+                RootSubTab(
+                    connectionMode = connectionMode,
+                    rootStatus = rootStatus,
+                    isBusy = isBusy,
+                    onConnectRoot = onConnectRoot,
+                    onRefreshRootStatus = onRefreshRootStatus,
+                    onBack = { onToggleRootSubTab(false) }
+                )
+            }
+            SettingsSubPage.MAIN -> {
+                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    // Dedicated Root Status Entry Card
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        shape = RoundedCornerShape(20.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .border(
+                                width = 1.dp,
+                                color = if (connectionMode == ConnectionMode.ROOT) EmeraldOk.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.6f),
+                                shape = RoundedCornerShape(20.dp)
+                            )
+                            .clickable { onToggleRootSubTab(true) }
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(EmeraldOk.copy(alpha = 0.16f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(Icons.Default.AdminPanelSettings, contentDescription = null, tint = EmeraldOk)
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Column {
+                                    Text(
+                                        text = "Root",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = when {
+                                            connectionMode == ConnectionMode.ROOT -> "Active • Superuser (uid=0)"
+                                            rootStatus.isGranted -> "Granted • ${rootStatus.managerHint}"
+                                            rootStatus.suAvailable -> "Binary found • Tap to elevate"
+                                            else -> "Not detected • Check su status"
+                                        },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (connectionMode == ConnectionMode.ROOT || rootStatus.isGranted) EmeraldOk else MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Icon(
+                                imageVector = Icons.Default.ChevronRight,
+                                contentDescription = "Open Root Tab",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    // Themes Entry Card
                 Card(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     shape = RoundedCornerShape(20.dp),
@@ -240,6 +330,171 @@ fun SettingsTabContent(
                             Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
                         }
                     }
+                }
+            }
+        }
+        }
+    }
+}
+
+@Composable
+private fun RootSubTab(
+    connectionMode: ConnectionMode,
+    rootStatus: RootStatus,
+    isBusy: Boolean,
+    onConnectRoot: () -> Unit,
+    onRefreshRootStatus: () -> Unit,
+    onBack: () -> Unit
+) {
+    val isActive = connectionMode == ConnectionMode.ROOT
+    val statusColor = when {
+        isActive || rootStatus.isGranted -> EmeraldOk
+        rootStatus.suAvailable -> AmberWarn
+        else -> RoseError
+    }
+    val statusTitle = when {
+        isActive -> "Root Active (UID 0)"
+        rootStatus.isGranted -> "Root Granted (Standby)"
+        rootStatus.suAvailable -> "su Binary Found (Not Granted)"
+        else -> "Root Not Detected"
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back to Settings")
+                }
+                Spacer(Modifier.width(4.dp))
+                Column {
+                    Text(
+                        text = "Root Status",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Direct superuser (su) execution backend",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            IconButton(onClick = onRefreshRootStatus, enabled = !isBusy) {
+                Icon(Icons.Default.Refresh, contentDescription = "Refresh Root Status")
+            }
+        }
+
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            shape = RoundedCornerShape(22.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, statusColor.copy(alpha = 0.45f), RoundedCornerShape(22.dp))
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(statusColor.copy(alpha = 0.16f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.AdminPanelSettings, contentDescription = null, tint = statusColor)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                text = statusTitle,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Manager: ${rootStatus.managerHint}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Text(
+                        text = if (isActive) "ACTIVE" else if (rootStatus.isGranted) "READY" else "OFF",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = statusColor
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                            .padding(12.dp)
+                    ) {
+                        Text(
+                            text = "su Binary Path",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = rootStatus.suPath,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                            .padding(12.dp)
+                    ) {
+                        Text(
+                            text = "SELinux",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = rootStatus.seLinux,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+
+                Button(
+                    onClick = onConnectRoot,
+                    enabled = !isBusy && !isActive,
+                    colors = ButtonDefaults.buttonColors(containerColor = EmeraldOk, contentColor = Color.Black),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (isActive) "Root Shell Active" else "Connect Using Root (su)", fontWeight = FontWeight.SemiBold)
+                }
+
+                OutlinedButton(
+                    onClick = onRefreshRootStatus,
+                    enabled = !isBusy,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Re-check Root & SELinux Status")
                 }
             }
         }

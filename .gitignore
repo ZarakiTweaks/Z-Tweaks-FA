@@ -4,5 +4,6 @@ output/
 build/
 app/build/
 local.properties
+signing/
 *.iml
 .idea/

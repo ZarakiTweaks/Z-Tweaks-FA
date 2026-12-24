@@ -40,18 +40,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.flagship.animations.adb.ConnectionMode
-import com.flagship.animations.ui.components.AnimationPhysicsLab
 import com.flagship.animations.ui.components.DockTab
+import com.flagship.animations.ui.components.HomeTabContent
 import com.flagship.animations.ui.components.LiquidFloatingDock
 import com.flagship.animations.ui.components.MorphingTopBar
 import com.flagship.animations.ui.components.OptimizationSectionHeader
 import com.flagship.animations.ui.components.SettingsTabContent
 import com.flagship.animations.ui.components.TerminalBottomSheet
-import com.flagship.animations.ui.components.TransitionPlayerPipelineCard
 import com.flagship.animations.ui.components.TweakFeatureCard
 import com.flagship.animations.ui.components.TweaksTabContent
 import com.flagship.animations.ui.theme.AmberWarn
@@ -66,11 +67,15 @@ fun MainScreen(viewModel: MainViewModel) {
     val coroutineScope = rememberCoroutineScope()
 
     var showThemesSubTab by remember { mutableStateOf(false) }
+    var showRootSubTab by remember { mutableStateOf(false) }
     var showTerminalSheet by remember { mutableStateOf(false) }
     val connected = state.connectionMode != ConnectionMode.NONE
 
     fun scrollToTab(tab: DockTab) {
-        if (tab != DockTab.SETTINGS) showThemesSubTab = false
+        if (tab != DockTab.SETTINGS) {
+            showThemesSubTab = false
+            showRootSubTab = false
+        }
         coroutineScope.launch {
             pagerState.animateScrollToPage(
                 page = tab.ordinal,
@@ -123,6 +128,21 @@ fun MainScreen(viewModel: MainViewModel) {
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            // Mochy-Music inspired top ambient glow
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(210.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                                MaterialTheme.colorScheme.secondary.copy(alpha = 0.08f),
+                                Color.Transparent
+                            )
+                        )
+                    )
+            )
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier.fillMaxSize(),
@@ -164,13 +184,13 @@ fun MainScreen(viewModel: MainViewModel) {
                                 Spacer(Modifier.width(10.dp))
                                 Column {
                                     Text(
-                                        text = "ADB Not Connected",
+                                        text = "ADB / Root Not Connected",
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.Bold,
                                         color = AmberWarn
                                     )
                                     Text(
-                                        text = "Swipe to Settings or tap to pair via Notification Panel / USB",
+                                        text = "Swipe to Settings to connect via Root, Shizuku, Wireless ADB, or USB",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -181,17 +201,14 @@ fun MainScreen(viewModel: MainViewModel) {
                     }
 
                     when (tab) {
-                        DockTab.TRANSITION_PLAYER -> {
-                            AnimationPhysicsLab()
-                            TransitionPlayerPipelineCard(
-                                connected = connected,
-                                isBusy = state.isBusy,
-                                assetStatus = state.assetStatus,
+                        DockTab.HOME -> {
+                            HomeTabContent(
+                                telemetry = state.telemetry,
+                                tweaks = state.tweaks,
+                                injectedTweakCount = state.injectedTweakIds.size,
+                                connectionMode = state.connectionMode,
                                 deviceInfo = state.deviceInfo,
-                                tpSteps = state.tpSteps,
-                                onInstallAndStart = viewModel::installAndStartTransitionPlayer,
-                                onRestartScript = viewModel::restartTransitionPlayerScript,
-                                onStopAndClean = viewModel::cleanTransitionPlayer
+                                onRefreshTelemetry = viewModel::refreshTelemetry
                             )
                         }
 
@@ -236,10 +253,19 @@ fun MainScreen(viewModel: MainViewModel) {
                         DockTab.SETTINGS -> {
                             SettingsTabContent(
                                 showThemesSubTab = showThemesSubTab,
-                                onToggleThemesSubTab = { showThemesSubTab = it },
+                                onToggleThemesSubTab = {
+                                    showThemesSubTab = it
+                                    if (it) showRootSubTab = false
+                                },
+                                showRootSubTab = showRootSubTab,
+                                onToggleRootSubTab = {
+                                    showRootSubTab = it
+                                    if (it) showThemesSubTab = false
+                                },
                                 selectedTheme = state.selectedTheme,
                                 onSelectTheme = viewModel::selectTheme,
                                 connectionMode = state.connectionMode,
+                                rootStatus = state.rootStatus,
                                 isBusy = state.isBusy,
                                 pairPort = state.discoveredPairPort,
                                 connectPort = state.discoveredConnectPort,
@@ -254,6 +280,8 @@ fun MainScreen(viewModel: MainViewModel) {
                                 onAutoConnect = viewModel::autoConnectWireless,
                                 onConnectUsbOrTcp = { viewModel.connectUsbOrLocalTcp() },
                                 onConnectShizuku = viewModel::connectShizuku,
+                                onConnectRoot = viewModel::connectRoot,
+                                onRefreshRootStatus = viewModel::refreshRootStatus,
                                 onRefreshDevice = viewModel::refreshDeviceInfo,
                                 onOpenTelegramContact = viewModel::openTelegramContact
                             )

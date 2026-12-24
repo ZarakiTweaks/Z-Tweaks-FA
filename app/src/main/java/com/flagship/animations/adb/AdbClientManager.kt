@@ -57,7 +57,8 @@ enum class ConnectionMode {
     WIRELESS,
     USB_OTG,
     TCP_LOCAL,
-    SHIZUKU
+    SHIZUKU,
+    ROOT
 }
 
 class AdbClientManager private constructor(context: Context) : AbsAdbConnectionManager() {
@@ -214,6 +215,7 @@ class AdbClientManager private constructor(context: Context) : AbsAdbConnectionM
     suspend fun ensureConnected(): Boolean = connectMutex.withLock {
         if (checkConnected()) return@withLock true
         return@withLock when (lastMode) {
+            ConnectionMode.ROOT -> connectRoot()
             ConnectionMode.SHIZUKU -> connectShizuku()
             ConnectionMode.WIRELESS -> autoConnectWireless(3500L) || connectTcp(lastHost, lastPort)
             ConnectionMode.TCP_LOCAL, ConnectionMode.USB_OTG -> connectTcp(lastHost, lastPort)
@@ -222,6 +224,9 @@ class AdbClientManager private constructor(context: Context) : AbsAdbConnectionM
     }
 
     fun checkConnected(): Boolean {
+        if (_connectionMode.value == ConnectionMode.ROOT && RootBridge.isRootGranted()) {
+            return true
+        }
         if (_connectionMode.value == ConnectionMode.SHIZUKU && ShizukuBridge.isReady()) {
             return true
         }
@@ -230,6 +235,13 @@ class AdbClientManager private constructor(context: Context) : AbsAdbConnectionM
             _connectionMode.value = ConnectionMode.NONE
         }
         return active
+    }
+
+    fun connectRoot(): Boolean {
+        if (!RootBridge.isRootGranted()) return false
+        saveSession(ConnectionMode.ROOT, "root", 0)
+        _connectionMode.value = ConnectionMode.ROOT
+        return true
     }
 
     fun connectShizuku(): Boolean {
@@ -247,6 +259,9 @@ class AdbClientManager private constructor(context: Context) : AbsAdbConnectionM
      * Executes a shell command over a non-interactive ADB shell stream and returns stdout + exit code.
      */
     suspend fun execShell(command: String): ShellResult = withContext(Dispatchers.IO) {
+        if (_connectionMode.value == ConnectionMode.ROOT) {
+            return@withContext RootBridge.execShell(command)
+        }
         if (_connectionMode.value == ConnectionMode.SHIZUKU) {
             return@withContext ShizukuBridge.execShell(command)
         }
@@ -352,6 +367,9 @@ class AdbClientManager private constructor(context: Context) : AbsAdbConnectionM
         command: String,
         onLine: (String) -> Unit
     ): ShellResult = withContext(Dispatchers.IO) {
+        if (_connectionMode.value == ConnectionMode.ROOT) {
+            return@withContext RootBridge.execShellStreaming(command, onLine)
+        }
         if (_connectionMode.value == ConnectionMode.SHIZUKU) {
             return@withContext ShizukuBridge.execShellStreaming(command, onLine)
         }
@@ -406,6 +424,9 @@ class AdbClientManager private constructor(context: Context) : AbsAdbConnectionM
         remotePath: String,
         posixMode: Int = 33261
     ): ShellResult = withContext(Dispatchers.IO) {
+        if (_connectionMode.value == ConnectionMode.ROOT) {
+            return@withContext RootBridge.pushFile(localFile, remotePath, posixMode)
+        }
         if (_connectionMode.value == ConnectionMode.SHIZUKU) {
             return@withContext ShizukuBridge.pushFile(localFile, remotePath, posixMode)
         }
