@@ -183,7 +183,7 @@ fun HomeTabContent(
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
-                text = "$osLabel • API ${Build.VERSION.SDK_INT} • Z-Tweaks FA v4.0.0",
+                text = "$osLabel • API ${Build.VERSION.SDK_INT} • Z-Tweaks FA v${com.flagship.animations.BuildConfig.VERSION_NAME}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

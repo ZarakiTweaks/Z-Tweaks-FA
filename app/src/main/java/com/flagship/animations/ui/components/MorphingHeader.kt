@@ -131,7 +131,7 @@ fun MorphingTopBar(
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
-                    text = "v4.0.0 • Flagship Tweaks",
+                    text = "v${com.flagship.animations.BuildConfig.VERSION_NAME} • Flagship Tweaks",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
