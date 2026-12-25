@@ -11,13 +11,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -101,6 +106,11 @@ fun Modifier.stackedCardDepth(
         }
 }
 
+/**
+ * Scroll-driven stacked card animation for option cards in Tweaks and Optimize.
+ * Combines a crisp staggered entrance with live scroll-position tracking so cards
+ * compress, scale, tuck, and fade smoothly like a physical deck as you scroll.
+ */
 @Composable
 fun StackedAnimatedOption(
     index: Int,
@@ -108,8 +118,70 @@ fun StackedAnimatedOption(
     animateOnceKey: Any = Unit,
     content: @Composable () -> Unit
 ) {
+    val shouldAnimateEntrance = index < 6
+    val entrance = remember(animateOnceKey, index) { Animatable(if (shouldAnimateEntrance) 0f else 1f) }
+    val entranceAlpha = remember(animateOnceKey, index) { Animatable(if (shouldAnimateEntrance) 0f else 1f) }
+    var scrollFactor by remember { mutableFloatStateOf(1f) }
+    var edgeDirection by remember { mutableFloatStateOf(0f) }
+
+    val density = LocalDensity.current
+    val screenHeightPx = with(density) { LocalConfiguration.current.screenHeightDp.dp.toPx() }.coerceAtLeast(1f)
+    val entranceTravelPx = with(density) { 20.dp.toPx() }
+    val stackTuckPx = with(density) { 22.dp.toPx() }
+
+    LaunchedEffect(animateOnceKey, index) {
+        if (shouldAnimateEntrance) {
+            delay(index * 32L)
+            launch {
+                entrance.animateTo(
+                    targetValue = 1f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioLowBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                )
+            }
+            launch {
+                entranceAlpha.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = 190)
+                )
+            }
+        }
+    }
+
     Box(
-        modifier = modifier.premiumCascadeEntry(index = index, animateOnceKey = animateOnceKey)
+        modifier = modifier
+            .onGloballyPositioned { coords ->
+                val y = coords.positionInWindow().y
+                val h = coords.size.height.toFloat().coerceAtLeast(1f)
+                val centerY = y + h * 0.5f
+
+                // Normalize position: 0f = top edge, 1f = bottom edge
+                val norm = (centerY / screenHeightPx).coerceIn(-0.2f, 1.2f)
+
+                // Cards near the top (< 0.22) or bottom (> 0.78) compress into a stack
+                val topDist = ((0.22f - norm) / 0.24f).coerceIn(0f, 1f)
+                val bottomDist = ((norm - 0.78f) / 0.24f).coerceIn(0f, 1f)
+                val edgeDist = maxOf(topDist, bottomDist)
+
+                scrollFactor = 1f - edgeDist
+                edgeDirection = when {
+                    topDist > 0f -> -1f
+                    bottomDist > 0f -> 1f
+                    else -> 0f
+                }
+            }
+            .graphicsLayer {
+                val e = entrance.value
+                val s = scrollFactor
+                val scale = (0.965f + 0.035f * e) * (0.82f + 0.18f * s)
+                scaleX = scale.coerceIn(0.80f, 1f)
+                scaleY = scale.coerceIn(0.80f, 1f)
+                translationY = ((1f - e) * entranceTravelPx) + ((1f - s) * stackTuckPx * -edgeDirection)
+                alpha = (entranceAlpha.value * (0.34f + 0.66f * s)).coerceIn(0.30f, 1f)
+                transformOrigin = TransformOrigin(0.5f, if (edgeDirection < 0f) 1f else 0f)
+            }
     ) {
         content()
     }

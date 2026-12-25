@@ -1,11 +1,13 @@
 package com.flagship.animations.ui.components
 
+import android.graphics.Bitmap
 import android.os.Build
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -45,20 +47,41 @@ import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import android.graphics.BitmapShader
+import android.graphics.Shader
+import kotlin.random.Random
 
 enum class DockTab(val label: String, val icon: ImageVector) {
     HOME("Home", Icons.Default.Home),
     TWEAKS("Tweaks", Icons.Default.AutoFixHigh),
     OPTIMIZATION("Optimize", Icons.Default.Tune),
     SETTINGS("Settings", Icons.Default.Settings)
+}
+
+/**
+ * Generates a tileable monochrome grain noise bitmap for the matte Acrylic texture.
+ */
+private fun createAcrylicNoiseBitmap(size: Int = 128): Bitmap {
+    val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val rng = Random(42)
+    val pixels = IntArray(size * size)
+    for (i in pixels.indices) {
+        val alpha = rng.nextInt(8, 22) // subtle matte grain (~3%–8% opacity)
+        val shade = if (rng.nextBoolean()) 255 else 0
+        pixels[i] = (alpha shl 24) or (shade shl 16) or (shade shl 8) or shade
+    }
+    bmp.setPixels(pixels, 0, size, 0, 0, size, size)
+    return bmp
 }
 
 @Composable
@@ -72,38 +95,22 @@ fun LiquidFloatingDock(
     val haptics = LocalHapticFeedback.current
     val tabs = DockTab.entries
 
-    val dockShape = remember { RoundedCornerShape(32.dp) }
-    val tintedBodyColor = remember { Color(0xFF0D0F14).copy(alpha = 0.72f) }
-    val outerRimBrush = remember {
-        Brush.verticalGradient(
-            0f to Color.White.copy(alpha = 0.24f),
-            0.35f to Color.White.copy(alpha = 0.08f),
-            1f to Color.White.copy(alpha = 0.03f)
-        )
+    val dockShape = remember { RoundedCornerShape(28.dp) }
+    val acrylicTint = remember {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Color(0xFF14161D).copy(alpha = 0.72f)
+        } else {
+            Color(0xFF14161D).copy(alpha = 0.88f)
+        }
     }
-    val innerSheenBrush = remember {
-        Brush.verticalGradient(
-            0f to Color.White.copy(alpha = 0.10f),
-            0.45f to Color.White.copy(alpha = 0.02f),
-            1f to Color.Transparent
-        )
+    val acrylicBorderColor = remember { Color.White.copy(alpha = 0.12f) }
+    val acrylicLuminosityOverlay = remember { Color(0xFF20232E).copy(alpha = 0.24f) }
+    val noiseBrush = remember {
+        val bmp = createAcrylicNoiseBitmap(128)
+        ShaderBrush(BitmapShader(bmp, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT))
     }
-    val lensFillBrush = remember(accentColor) {
-        Brush.verticalGradient(
-            colors = listOf(
-                accentColor.copy(alpha = 0.24f),
-                Color.White.copy(alpha = 0.06f)
-            )
-        )
-    }
-    val lensRimBrush = remember(accentColor) {
-        Brush.verticalGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.28f),
-                accentColor.copy(alpha = 0.14f)
-            )
-        )
-    }
+    val pillFillColor = remember(accentColor) { accentColor.copy(alpha = 0.20f) }
+    val pillBorderColor = remember { Color.White.copy(alpha = 0.10f) }
 
     Box(
         modifier = modifier
@@ -117,34 +124,39 @@ fun LiquidFloatingDock(
                 .fillMaxWidth()
                 .height(64.dp)
                 .shadow(
-                    elevation = 18.dp,
+                    elevation = 16.dp,
                     shape = dockShape,
-                    ambientColor = Color.Black.copy(alpha = 0.60f),
-                    spotColor = Color.Black.copy(alpha = 0.65f)
+                    ambientColor = Color.Black.copy(alpha = 0.55f),
+                    spotColor = Color.Black.copy(alpha = 0.60f)
                 )
                 .clip(dockShape)
-                .border(width = 1.dp, brush = outerRimBrush, shape = dockShape)
+                .border(width = 1.dp, color = acrylicBorderColor, shape = dockShape)
         ) {
-            // Static blurred backdrop layer (API 31+ RenderEffect; clean translucent fallback below)
+            // Acrylic Layer 1: Static gaussian blur + translucent base tint
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .then(
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            Modifier.blur(radius = 16.dp, edgeTreatment = BlurredEdgeTreatment.Rectangle)
+                            Modifier.blur(radius = 28.dp, edgeTreatment = BlurredEdgeTreatment.Rectangle)
                         } else {
                             Modifier
                         }
                     )
-                    .background(tintedBodyColor)
+                    .background(acrylicTint)
             )
 
-            // Inner top specular sheen overlay
+            // Acrylic Layer 2: Luminosity tint for matte depth
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(innerSheenBrush)
+                    .background(acrylicLuminosityOverlay)
             )
+
+            // Acrylic Layer 3: Subtle tiled noise/grain texture overlay
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawRect(brush = noiseBrush, alpha = 0.65f)
+            }
 
             BoxWithConstraints(
                 modifier = Modifier
@@ -159,18 +171,18 @@ fun LiquidFloatingDock(
                         dampingRatio = 0.82f,
                         stiffness = Spring.StiffnessMediumLow
                     ),
-                    label = "liquid_lens_offset"
+                    label = "acrylic_pill_offset"
                 )
 
-                // Single sliding liquid lens indicator
+                // Matte acrylic active tab indicator
                 Box(
                     modifier = Modifier
                         .offset(x = indicatorOffset)
                         .width(tabWidth)
                         .fillMaxHeight()
                         .clip(CircleShape)
-                        .background(lensFillBrush)
-                        .border(width = 0.75.dp, brush = lensRimBrush, shape = CircleShape)
+                        .background(pillFillColor)
+                        .border(width = 0.75.dp, color = pillBorderColor, shape = CircleShape)
                 )
 
                 Row(
