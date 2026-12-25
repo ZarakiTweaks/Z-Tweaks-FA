@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.flagship.animations.BuildConfig
 import com.flagship.animations.adb.ConnectionMode
 import com.flagship.animations.engine.DeviceSecurityInfo
 import com.flagship.animations.ui.TweaksState
@@ -131,19 +132,12 @@ fun HomeTabContent(
         ConnectionMode.NONE -> "Standby"
     }
 
-    // Hero Device Overview Card (Mochy-Music Frosted Glass style)
+    // Hero Device Overview Card (Solid elevated OLED tonal surface)
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
-                    )
-                )
-            )
+            .background(Color(0xFF111318))
             .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(24.dp))
             .padding(18.dp)
     ) {
@@ -183,7 +177,7 @@ fun HomeTabContent(
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
-                text = "$osLabel • API ${Build.VERSION.SDK_INT} • Z-Tweaks FA v${com.flagship.animations.BuildConfig.VERSION_NAME}",
+                text = "$osLabel • API ${Build.VERSION.SDK_INT} • Z-Tweaks FA v${BuildConfig.VERSION_NAME}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -341,7 +335,7 @@ fun HomeTabContent(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.78f))
+            .background(Color(0xFF111318))
             .border(1.dp, Color.White.copy(alpha = 0.09f), RoundedCornerShape(20.dp))
             .clickable { onRefreshTelemetry() }
             .padding(14.dp)
@@ -401,7 +395,7 @@ private fun TelemetryProgressCard(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(22.dp))
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.78f))
+            .background(Color(0xFF111318))
             .border(1.dp, Color.White.copy(alpha = 0.09f), RoundedCornerShape(22.dp))
             .padding(14.dp)
     ) {

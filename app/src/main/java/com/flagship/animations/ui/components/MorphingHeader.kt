@@ -61,6 +61,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.flagship.animations.BuildConfig
 import com.flagship.animations.R
 import com.flagship.animations.adb.ConnectionMode
 import com.flagship.animations.engine.DeviceSecurityInfo
@@ -131,7 +132,7 @@ fun MorphingTopBar(
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
-                    text = "v${com.flagship.animations.BuildConfig.VERSION_NAME} • Flagship Tweaks",
+                    text = "v${BuildConfig.VERSION_NAME} • Flagship Tweaks",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

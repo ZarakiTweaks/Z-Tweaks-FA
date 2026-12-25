@@ -1,12 +1,14 @@
-# Z-Tweaks FA v4.1.0 — Release Notes
+# Z-Tweaks FA v4.1.2 — Release Notes
 
-## What's New in v4.1.0
-- **Imported `LiquidFloatingDock` from `oxygenos` Release**: Restored the classic 3D frosted glass floating dock with `40%` translucent gradient, subtle bevel outline, and spring-synced pill indicator (with the **Home** tab preserved).
-- **GitHub Update Checker**: Automatically checks `ZarakiTweaks/Z-Tweaks-FA` releases on startup when online, shows a dismissible **Update Available** popup with release notes & direct APK download, and adds an **App Updates** card in **Settings**.
-- **Version Bump**: Updated `versionCode` to `410` and `versionName` to `"4.1.0"`.
-
-## Includes All v4.0.0 Features
-- Mochy-Music inspired OLED black (`#000000`) canvas & top radial ambient glow
-- **Home** dashboard tab with 10-second auto-refreshing telemetry (Storage Used, RAM Free, Tweaks Applied, Device Temperature)
-- Scroll-driven stacked card animations in **Tweaks** and **Optimize**
-- **Root (`su`)** auto-connect on startup (KernelSU / Magisk / APatch) + dedicated **Root** tab in Settings
+## What's New in v4.1.2
+- **Rebuilt Liquid Glass Floating Dock (`LiquidFloatingDock`)**:
+  - `64.dp` floating pill with `16.dp` static backdrop blur (Android 12+ `RenderEffect`, translucent `#0D0F14` fallback below), directional `1.dp` vertical specular rim, inner top sheen overlay, and `18.dp` black drop shadow.
+  - Single sliding `CircleShape` liquid lens indicator driven by `animateDpAsState` (`dampingRatio = 0.82f`, `stiffness = MediumLow`).
+  - `graphicsLayer` press/selection scaling (`0.90f` pressed, `1.03f` selected, `0.97f` inactive) and `TextHandleMove` haptic feedback on tab switch.
+- **90–120 Hz GPU-Only Stacked & Cascading Animations (`StackedAnimatedOption`)**:
+  - `premiumCascadeEntry` caps stagger at the first 6 items (`index * 32L`) with `18.dp` vertical travel, `0.965f → 1f` scale, and `190ms` opacity fade.
+  - Added `stackedCardDepth` for progressive deck depth, `zIndex`, and border contrast.
+- **Surface & BuildConfig Polish**:
+  - Updated `HomeTabContent` cards to solid elevated OLED dark surfaces (`#111318`) with `1.dp` hairline borders.
+  - Enabled `buildConfig = true` in `app/build.gradle.kts` and imported `BuildConfig.VERSION_NAME` in `HomeTabContent` and `MorphingHeader`.
+- **Version Bump**: `versionCode = 412`, `versionName = "4.1.2"`.

@@ -1,20 +1,16 @@
 package com.flagship.animations.ui.components
 
+import android.os.Build
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -30,6 +26,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoFixHigh
@@ -44,20 +41,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.flagship.animations.ui.theme.CyanAccent
-import com.flagship.animations.ui.theme.VioletGlow
-import kotlin.math.roundToInt
 
 enum class DockTab(val label: String, val icon: ImageVector) {
     HOME("Home", Icons.Default.Home),
@@ -73,14 +68,42 @@ fun LiquidFloatingDock(
     onSelectTab: (DockTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val primary = MaterialTheme.colorScheme.primary
-    val secondary = MaterialTheme.colorScheme.secondary
-    val surface = MaterialTheme.colorScheme.surface
-    val surfaceVariant = MaterialTheme.colorScheme.surfaceVariant
-    val dockShape = RoundedCornerShape(32.dp)
-
+    val accentColor = MaterialTheme.colorScheme.primary
+    val haptics = LocalHapticFeedback.current
     val tabs = DockTab.entries
-    val continuousIndex = (selectedTab.ordinal + pageOffset).coerceIn(0f, (tabs.size - 1).toFloat())
+
+    val dockShape = remember { RoundedCornerShape(32.dp) }
+    val tintedBodyColor = remember { Color(0xFF0D0F14).copy(alpha = 0.72f) }
+    val outerRimBrush = remember {
+        Brush.verticalGradient(
+            0f to Color.White.copy(alpha = 0.24f),
+            0.35f to Color.White.copy(alpha = 0.08f),
+            1f to Color.White.copy(alpha = 0.03f)
+        )
+    }
+    val innerSheenBrush = remember {
+        Brush.verticalGradient(
+            0f to Color.White.copy(alpha = 0.10f),
+            0.45f to Color.White.copy(alpha = 0.02f),
+            1f to Color.Transparent
+        )
+    }
+    val lensFillBrush = remember(accentColor) {
+        Brush.verticalGradient(
+            colors = listOf(
+                accentColor.copy(alpha = 0.24f),
+                Color.White.copy(alpha = 0.06f)
+            )
+        )
+    }
+    val lensRimBrush = remember(accentColor) {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color.White.copy(alpha = 0.28f),
+                accentColor.copy(alpha = 0.14f)
+            )
+        )
+    }
 
     Box(
         modifier = modifier
@@ -89,75 +112,65 @@ fun LiquidFloatingDock(
             .padding(horizontal = 18.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
-        // Outer 3D depth container with 40% translucent background blur
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(68.dp)
+                .height(64.dp)
                 .shadow(
-                    elevation = 26.dp,
+                    elevation = 18.dp,
                     shape = dockShape,
-                    ambientColor = primary.copy(alpha = 0.45f),
-                    spotColor = secondary.copy(alpha = 0.45f)
+                    ambientColor = Color.Black.copy(alpha = 0.60f),
+                    spotColor = Color.Black.copy(alpha = 0.65f)
                 )
                 .clip(dockShape)
-                // 40% opacity frosted glass background
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            surfaceVariant.copy(alpha = 0.40f),
-                            surface.copy(alpha = 0.40f)
-                        )
-                    )
-                )
-                // Clean subtle glass bevel outline
-                .border(
-                    width = 1.25.dp,
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = 0.35f),
-                            primary.copy(alpha = 0.20f),
-                            Color.Black.copy(alpha = 0.25f)
-                        )
-                    ),
-                    shape = dockShape
-                )
+                .border(width = 1.dp, brush = outerRimBrush, shape = dockShape)
         ) {
+            // Static blurred backdrop layer (API 31+ RenderEffect; clean translucent fallback below)
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            Modifier.blur(radius = 16.dp, edgeTreatment = BlurredEdgeTreatment.Rectangle)
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .background(tintedBodyColor)
+            )
+
+            // Inner top specular sheen overlay
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(innerSheenBrush)
+            )
+
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(6.dp)
+                    .padding(5.dp)
             ) {
                 val tabWidth = maxWidth / tabs.size
-                val pillOffsetPx = with(androidx.compose.ui.platform.LocalDensity.current) {
-                    (tabWidth * continuousIndex).toPx()
-                }
+                val targetX = tabWidth * (selectedTab.ordinal + pageOffset).coerceIn(0f, (tabs.size - 1).toFloat())
+                val indicatorOffset by animateDpAsState(
+                    targetValue = targetX,
+                    animationSpec = spring(
+                        dampingRatio = 0.82f,
+                        stiffness = Spring.StiffnessMediumLow
+                    ),
+                    label = "liquid_lens_offset"
+                )
 
-                // Sliding 3D raised glass pill indicator synced with swipe gesture
+                // Single sliding liquid lens indicator
                 Box(
                     modifier = Modifier
-                        .offset { IntOffset(pillOffsetPx.roundToInt(), 0) }
+                        .offset(x = indicatorOffset)
                         .width(tabWidth)
                         .fillMaxHeight()
-                        .clip(RoundedCornerShape(26.dp))
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    primary.copy(alpha = 0.42f),
-                                    primary.copy(alpha = 0.22f)
-                                )
-                            )
-                        )
-                        .border(
-                            width = 1.dp,
-                            brush = Brush.verticalGradient(
-                                colors = listOf(
-                                    Color.White.copy(alpha = 0.42f),
-                                    primary.copy(alpha = 0.25f)
-                                )
-                            ),
-                            shape = RoundedCornerShape(26.dp)
-                        )
+                        .clip(CircleShape)
+                        .background(lensFillBrush)
+                        .border(width = 0.75.dp, brush = lensRimBrush, shape = CircleShape)
                 )
 
                 Row(
@@ -167,16 +180,23 @@ fun LiquidFloatingDock(
                 ) {
                     tabs.forEach { tab ->
                         val selected = tab == selectedTab
+                        val interactionSource = remember { MutableInteractionSource() }
+                        val pressed by interactionSource.collectIsPressedAsState()
+
                         val scale by animateFloatAsState(
-                            targetValue = if (selected) 1.06f else 0.94f,
+                            targetValue = when {
+                                pressed -> 0.90f
+                                selected -> 1.03f
+                                else -> 0.97f
+                            },
                             animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                stiffness = Spring.StiffnessMediumLow
+                                dampingRatio = 0.72f,
+                                stiffness = Spring.StiffnessMedium
                             ),
                             label = "dock_scale_${tab.name}"
                         )
                         val tint by animateColorAsState(
-                            targetValue = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                            targetValue = if (selected) Color.White else Color.White.copy(alpha = 0.56f),
                             label = "dock_tint_${tab.name}"
                         )
 
@@ -189,9 +209,14 @@ fun LiquidFloatingDock(
                                     scaleY = scale
                                 }
                                 .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
+                                    interactionSource = interactionSource,
                                     indication = null
-                                ) { onSelectTab(tab) },
+                                ) {
+                                    if (!selected) {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    }
+                                    onSelectTab(tab)
+                                },
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
@@ -199,13 +224,13 @@ fun LiquidFloatingDock(
                                 imageVector = tab.icon,
                                 contentDescription = tab.label,
                                 tint = tint,
-                                modifier = Modifier.size(21.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                             Spacer(Modifier.height(2.dp))
                             Text(
                                 text = tab.label,
                                 style = MaterialTheme.typography.labelSmall,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                 color = tint
                             )
                         }
