@@ -1,12 +1,12 @@
-# Z-Tweaks FA v4.2.0 — Release Notes
+# Z-Tweaks FA v4.2.1 — Release Notes
 
-## What's New in v4.2.0
-- **Interactive Other Storage Inspector (`OtherStorageDialog`)**:
-  - Tapping the **Storage Used** card on the **Home** tab now opens the **Other Storage** dialog.
-  - Pick any folder via Android's system folder picker (`OpenDocumentTree`) with progress updates and cancellation support.
-  - Files are grouped into **Installers**, **Archives**, **Large files** (≥100 MiB), and **Other files** (each file appears in one group).
-  - Select individual files (nothing preselected) and delete after reviewing a confirmation dialog showing count and filenames. Reports succeeded/failed deletions and refreshes Home telemetry afterwards.
-  - Unknown file sizes are clearly shown as unknown and excluded from known-byte totals.
-- **Improved Acrylic Floating Dock (`LiquidFloatingDock`)**:
-  - Updated to an acrylic-style surface with translucent gradient colors, top specular highlight, gradient border, cached subtle grain texture, and a highlighted selected pill while retaining pager selection and tab semantics.
-- **Version Bump**: `versionCode = 420`, `versionName = "4.2.0"`.
+## What's New in v4.2.1
+- **Shell-Based Other Storage Inspector (`OtherStorageDialog`)**:
+  - Replaced the `OpenDocumentTree` folder picker with direct shell scanning and deletion via `AdbClientManager.execShell` (works automatically with **Root / Shizuku / Wireless ADB / USB OTG**).
+  - Auto-scans on open into 4 grouped categories:
+    - **Gallery Thumbnails**: `/storage/emulated/0/Android/data/com.oneplus.gallery/files/blob_cache` and `/storage/emulated/0/Android/data/com.coloros.gallery3d/files/blob_cache` (marked *Safe to delete*)
+    - **APK Installers (> 5 MB)** outside `/storage/emulated/0/Android`
+    - **Large Files (> 20 MB)** outside `/storage/emulated/0/Android`
+    - **Android Data / Media / OBB**: package directories sized via `du -sk` (≥ 1 MB)
+  - Deletes only individually selected paths using `rm -rf -- '<path>'` after confirmation, reports deleted/failed counts, and refreshes Home telemetry.
+- **Version Bump**: `versionCode = 421`, `versionName = "4.2.1"`.
