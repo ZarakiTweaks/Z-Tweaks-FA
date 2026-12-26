@@ -2,6 +2,7 @@ package com.flagship.animations.ui
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -80,6 +81,7 @@ fun MainScreen(viewModel: MainViewModel) {
     var showRootSubTab by remember { mutableStateOf(false) }
     var showOtherStorage by remember { mutableStateOf(false) }
     var showTerminalSheet by remember { mutableStateOf(false) }
+    val scrollStates = remember(tabs.size) { List(tabs.size) { ScrollState(0) } }
     val connected = state.connectionMode != ConnectionMode.NONE
 
     fun scrollToTab(tab: DockTab) {
@@ -148,10 +150,18 @@ fun MainScreen(viewModel: MainViewModel) {
                         backdropOriginInRoot = coords.positionInRoot()
                     }
                     .drawWithContent {
-                        backdropLayer.record {
+                        // Force draw-phase dependency on active vertical scroll & horizontal pager swipe
+                        // so the live backdrop re-records on every frame across Home, Tweaks, Optimize & Settings.
+                        val currentScroll = scrollStates[pagerState.currentPage].value
+                        val currentOffset = pagerState.currentPageOffsetFraction
+                        if (size.width > 0f && size.height > 0f && (currentScroll >= 0 || currentOffset >= -1f)) {
+                            backdropLayer.record {
+                                this@drawWithContent.drawContent()
+                            }
+                            drawLayer(backdropLayer)
+                        } else {
                             this@drawWithContent.drawContent()
                         }
-                        drawLayer(backdropLayer)
                     }
             ) {
             // Mochy-Music inspired top ambient glow
@@ -186,7 +196,7 @@ fun MainScreen(viewModel: MainViewModel) {
                             scaleY = scale
                             alpha = (1f - pageOffset * 0.35f).coerceIn(0.65f, 1f)
                         }
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(scrollStates[page])
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
@@ -315,6 +325,7 @@ fun MainScreen(viewModel: MainViewModel) {
                                 onRefreshRootStatus = viewModel::refreshRootStatus,
                                 onRefreshDevice = viewModel::refreshDeviceInfo,
                                 onOpenTelegramContact = viewModel::openTelegramContact,
+                                onOpenZBoard = viewModel::openZBoardRepo,
                                 isCheckingUpdate = state.isCheckingUpdate,
                                 updateCheckStatus = state.updateCheckStatus,
                                 onCheckForUpdates = { viewModel.checkForUpdates(silent = false) }
@@ -334,7 +345,13 @@ fun MainScreen(viewModel: MainViewModel) {
                 onSelectTab = ::scrollToTab,
                 modifier = Modifier.align(Alignment.BottomCenter),
                 backdropLayer = backdropLayer,
-                backdropOriginInRoot = backdropOriginInRoot
+                backdropOriginInRoot = backdropOriginInRoot,
+                backdropInvalidateKey = {
+                    val page = pagerState.currentPage
+                    val scroll = scrollStates[page].value
+                    val offsetBits = (pagerState.currentPageOffsetFraction * 1000f).toInt()
+                    (page * 1_000_003) xor (scroll * 31) xor offsetBits
+                }
             )
         }
     }

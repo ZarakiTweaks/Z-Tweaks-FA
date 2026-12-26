@@ -165,11 +165,17 @@ fun StackedAnimatedOption(
                 val bottomDist = ((norm - 0.78f) / 0.24f).coerceIn(0f, 1f)
                 val edgeDist = maxOf(topDist, bottomDist)
 
-                scrollFactor = 1f - edgeDist
-                edgeDirection = when {
+                val newFactor = 1f - edgeDist
+                val newDir = when {
                     topDist > 0f -> -1f
                     bottomDist > 0f -> 1f
                     else -> 0f
+                }
+                if (kotlin.math.abs(newFactor - scrollFactor) > 0.004f) {
+                    scrollFactor = newFactor
+                }
+                if (newDir != edgeDirection) {
+                    edgeDirection = newDir
                 }
             }
             .graphicsLayer {

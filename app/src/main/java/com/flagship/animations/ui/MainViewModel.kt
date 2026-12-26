@@ -206,8 +206,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.update { it.copy(isCheckingUpdate = true, updateCheckStatus = "Checking GitHub...") }
             val currentVersion = runCatching {
                 val ctx = getApplication<Application>()
-                ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "4.1.0"
-            }.getOrDefault("4.1.0")
+                ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: com.flagship.animations.BuildConfig.VERSION_NAME
+            }.getOrDefault(com.flagship.animations.BuildConfig.VERSION_NAME)
             val result = AppUpdateChecker.checkLatestRelease(currentVersion)
             result.onSuccess { info ->
                 if (info != null) {
@@ -321,6 +321,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         PairingNotificationHelper.showPairingNotification(ctx, _uiState.value.discoveredPairHost, port)
         appendLog("[NOTIFY] Wireless Pairing notification posted. Opening Developer Options...")
         openDeveloperOptions()
+    }
+
+    fun openZBoardRepo() {
+        val ctx = getApplication<Application>()
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/ZarakiTweaks/zboard-gboard-patches")).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { ctx.startActivity(intent) }.onFailure {
+            appendLog("[ERROR] Could not open ZBoard repository: ${it.message}")
+        }
     }
 
     fun openTelegramContact() {

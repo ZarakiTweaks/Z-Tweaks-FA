@@ -98,7 +98,8 @@ fun LiquidFloatingDock(
     onSelectTab: (DockTab) -> Unit,
     modifier: Modifier = Modifier,
     backdropLayer: GraphicsLayer? = null,
-    backdropOriginInRoot: Offset = Offset.Zero
+    backdropOriginInRoot: Offset = Offset.Zero,
+    backdropInvalidateKey: () -> Int = { 0 }
 ) {
     val tabs = DockTab.entries
     val accentColor = MaterialTheme.colorScheme.primary
@@ -107,10 +108,12 @@ fun LiquidFloatingDock(
     val density = LocalDensity.current
 
     val onSelectTabState by rememberUpdatedState(onSelectTab)
+    val selectedTabState by rememberUpdatedState(selectedTab)
     val supportsRealBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
     // Track dock top-left in root coordinates so the backdrop slice aligns pixel-for-pixel
     var dockOriginInRoot by remember { mutableStateOf(Offset.Zero) }
+    var dockMeasured by remember { mutableStateOf(false) }
 
     // Damped drag/press state (mirrors TrueColorOS DampedDragAnimation + InteractiveHighlight)
     var isDragging by remember { mutableStateOf(false) }
@@ -212,7 +215,11 @@ fun LiquidFloatingDock(
                 .fillMaxWidth()
                 .height(64.dp)
                 .onGloballyPositioned { coords ->
-                    dockOriginInRoot = coords.positionInRoot()
+                    val pos = coords.positionInRoot()
+                    if (!dockMeasured || abs(pos.x - dockOriginInRoot.x) > 0.5f || abs(pos.y - dockOriginInRoot.y) > 0.5f) {
+                        dockOriginInRoot = pos
+                        dockMeasured = true
+                    }
                 }
                 .graphicsLayer {
                     scaleX = dockPressScale
@@ -228,7 +235,7 @@ fun LiquidFloatingDock(
                 .border(width = 1.dp, brush = outerRimBrush, shape = CircleShape)
         ) {
             // Layer 1: Live blurred backdrop captured from scrolling content behind the dock
-            if (backdropLayer != null && supportsRealBlur && backdropBlurEffect != null) {
+            if (backdropLayer != null && supportsRealBlur && backdropBlurEffect != null && dockMeasured) {
                 Canvas(
                     modifier = Modifier
                         .fillMaxSize()
@@ -237,11 +244,15 @@ fun LiquidFloatingDock(
                             clip = true
                         }
                 ) {
-                    val dx = backdropOriginInRoot.x - dockOriginInRoot.x
-                    val dy = backdropOriginInRoot.y - dockOriginInRoot.y
-                    clipRect {
-                        translate(left = dx, top = dy) {
-                            drawLayer(backdropLayer)
+                    // Read draw-phase tick so this canvas redraws on every vertical/horizontal scroll frame
+                    val frameKey = backdropInvalidateKey()
+                    if (frameKey != Int.MIN_VALUE && size.width > 0f && size.height > 0f) {
+                        val dx = backdropOriginInRoot.x - dockOriginInRoot.x
+                        val dy = backdropOriginInRoot.y - dockOriginInRoot.y
+                        clipRect {
+                            translate(left = dx, top = dy) {
+                                drawLayer(backdropLayer)
+                            }
                         }
                     }
                 }
@@ -289,57 +300,65 @@ fun LiquidFloatingDock(
                     .pointerInput(tabs.size) {
                         val slotWidthPx = (size.width.toFloat() / tabs.size).coerceAtLeast(1f)
                         awaitEachGesture {
-                            val down = awaitFirstDown(requireUnconsumed = false)
-                            isPressed = true
-                            touchPosition = down.position
                             var moved = false
-                            val startX = down.position.x
-                            lastHapticTab = ((startX / slotWidthPx).toInt()).coerceIn(0, tabs.lastIndex)
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            try {
+                                isPressed = true
+                                touchPosition = down.position
+                                val startX = down.position.x
+                                lastHapticTab = ((startX / slotWidthPx).toInt()).coerceIn(0, tabs.lastIndex)
 
-                            do {
-                                val event = awaitPointerEvent()
-                                val change = event.changes.firstOrNull() ?: break
-                                touchPosition = change.position
-                                val deltaX = abs(change.position.x - startX)
-                                if (deltaX > 10f) {
-                                    moved = true
-                                    isDragging = true
+                                do {
+                                    val event = awaitPointerEvent()
+                                    val change = event.changes.firstOrNull() ?: break
+                                    touchPosition = change.position
+                                    val deltaX = abs(change.position.x - startX)
+                                    if (deltaX > 10f) {
+                                        moved = true
+                                        isDragging = true
+                                    }
+                                    if (isDragging) {
+                                        val frac = ((change.position.x / slotWidthPx) - 0.5f)
+                                            .coerceIn(0f, tabs.lastIndex.toFloat())
+                                        dragFraction = frac
+                                        val hoveredTab = frac.roundToInt().coerceIn(0, tabs.lastIndex)
+                                        if (hoveredTab != lastHapticTab) {
+                                            lastHapticTab = hoveredTab
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        }
+                                    }
+                                    change.consume()
+                                } while (event.changes.any { it.pressed })
+
+                                val targetIndex = if (moved) {
+                                    dragFraction.roundToInt().coerceIn(0, tabs.lastIndex)
+                                } else {
+                                    (down.position.x / slotWidthPx).toInt().coerceIn(0, tabs.lastIndex)
                                 }
-                                if (isDragging) {
-                                    val frac = ((change.position.x / slotWidthPx) - 0.5f)
-                                        .coerceIn(0f, tabs.lastIndex.toFloat())
-                                    dragFraction = frac
-                                    val hoveredTab = frac.roundToInt().coerceIn(0, tabs.lastIndex)
-                                    if (hoveredTab != lastHapticTab) {
-                                        lastHapticTab = hoveredTab
-                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+
+                                val currentTabIndex = selectedTabState.ordinal
+                                if (targetIndex != currentTabIndex) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    if (moved) {
+                                        scope.launch { dragIndex.snapTo(dragFraction) }
+                                    }
+                                } else if (moved) {
+                                    scope.launch {
+                                        dragIndex.snapTo(dragFraction)
+                                        dragIndex.animateTo(
+                                            targetValue = targetIndex.toFloat(),
+                                            animationSpec = spring(
+                                                dampingRatio = 0.72f,
+                                                stiffness = Spring.StiffnessMediumLow
+                                            )
+                                        )
                                     }
                                 }
-                                change.consume()
-                            } while (event.changes.any { it.pressed })
-
-                            val targetIndex = if (moved) {
-                                dragFraction.roundToInt().coerceIn(0, tabs.lastIndex)
-                            } else {
-                                (down.position.x / slotWidthPx).toInt().coerceIn(0, tabs.lastIndex)
+                                onSelectTabState(tabs[targetIndex])
+                            } finally {
+                                isPressed = false
+                                isDragging = false
                             }
-
-                            isPressed = false
-                            isDragging = false
-                            if (targetIndex != selectedTab.ordinal) {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            }
-                            scope.launch {
-                                dragIndex.snapTo(if (moved) dragFraction else dragIndex.value)
-                                dragIndex.animateTo(
-                                    targetValue = targetIndex.toFloat(),
-                                    animationSpec = spring(
-                                        dampingRatio = 0.72f,
-                                        stiffness = Spring.StiffnessMediumLow
-                                    )
-                                )
-                            }
-                            onSelectTabState(tabs[targetIndex])
                         }
                     }
             ) {
