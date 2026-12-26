@@ -43,9 +43,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.flagship.animations.adb.ConnectionMode
@@ -128,11 +134,26 @@ fun MainScreen(viewModel: MainViewModel) {
             }
         }
     ) { innerPadding ->
+        val backdropLayer = rememberGraphicsLayer()
+        var backdropOriginInRoot by remember { mutableStateOf(Offset.Zero) }
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .onGloballyPositioned { coords ->
+                        backdropOriginInRoot = coords.positionInRoot()
+                    }
+                    .drawWithContent {
+                        backdropLayer.record {
+                            this@drawWithContent.drawContent()
+                        }
+                        drawLayer(backdropLayer)
+                    }
+            ) {
             // Mochy-Music inspired top ambient glow
             Box(
                 modifier = Modifier
@@ -305,12 +326,15 @@ fun MainScreen(viewModel: MainViewModel) {
                     Spacer(Modifier.height(104.dp))
                 }
             }
+            }
 
             LiquidFloatingDock(
                 selectedTab = tabs[pagerState.currentPage],
                 pageOffset = pagerState.currentPageOffsetFraction,
                 onSelectTab = ::scrollToTab,
-                modifier = Modifier.align(Alignment.BottomCenter)
+                modifier = Modifier.align(Alignment.BottomCenter),
+                backdropLayer = backdropLayer,
+                backdropOriginInRoot = backdropOriginInRoot
             )
         }
     }
