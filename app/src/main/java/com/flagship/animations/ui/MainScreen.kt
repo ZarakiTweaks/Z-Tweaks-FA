@@ -72,6 +72,7 @@ fun MainScreen(viewModel: MainViewModel) {
 
     var showThemesSubTab by remember { mutableStateOf(false) }
     var showRootSubTab by remember { mutableStateOf(false) }
+    var showOtherStorage by remember { mutableStateOf(false) }
     var showTerminalSheet by remember { mutableStateOf(false) }
     val connected = state.connectionMode != ConnectionMode.NONE
 
@@ -212,7 +213,8 @@ fun MainScreen(viewModel: MainViewModel) {
                                 injectedTweakCount = state.injectedTweakIds.size,
                                 connectionMode = state.connectionMode,
                                 deviceInfo = state.deviceInfo,
-                                onRefreshTelemetry = viewModel::refreshTelemetry
+                                onRefreshTelemetry = viewModel::refreshTelemetry,
+                                onOpenOtherStorage = { showOtherStorage = true }
                             )
                         }
 
@@ -311,6 +313,13 @@ fun MainScreen(viewModel: MainViewModel) {
                 modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
+    }
+
+    if (showOtherStorage) {
+        com.flagship.animations.ui.components.OtherStorageDialog(
+            onDismiss = { showOtherStorage = false },
+            onStorageChanged = { viewModel.refreshTelemetry() }
+        )
     }
 
     if (showTerminalSheet) {

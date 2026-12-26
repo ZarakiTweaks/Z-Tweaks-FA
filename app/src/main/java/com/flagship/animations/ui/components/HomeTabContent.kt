@@ -104,7 +104,8 @@ fun HomeTabContent(
     injectedTweakCount: Int,
     connectionMode: ConnectionMode,
     deviceInfo: DeviceSecurityInfo?,
-    onRefreshTelemetry: () -> Unit
+    onRefreshTelemetry: () -> Unit,
+    onOpenOtherStorage: () -> Unit
 ) {
     val primary = MaterialTheme.colorScheme.primary
     val secondary = MaterialTheme.colorScheme.secondary
@@ -190,7 +191,7 @@ fun HomeTabContent(
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         TelemetryProgressCard(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).clickable(onClickLabel = "Open Other Storage", onClick = onOpenOtherStorage),
             title = "Storage Used",
             icon = Icons.Default.Storage,
             accent = primary,
