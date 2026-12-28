@@ -267,7 +267,7 @@ fun SettingsTabContent(
                             }
                         }
                         Text(
-                            text = "Use Shizuku instead of Standalone Wireless/USB ADB for shell commands, file pushes, and system tweaks.",
+                            text = "Use Shizuku instead of Wireless ADB for shell commands, file pushes, and system tweaks.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

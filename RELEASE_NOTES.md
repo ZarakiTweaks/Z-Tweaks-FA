@@ -29,4 +29,8 @@
   - Unified **Live Alerts** entry card sizing (`heightIn(min = 96.dp)`) by reusing `TweakOptionEntryCard` so all Tweaks cards match uniformly.
   - Added subtle pulsing icon animations to **Always-On Display (AOD)**, **Animations**, and **Blurs & SystemUI Effects** badges (matching **Live Alerts**).
   - Fixed **Shelf** selection display to accurately read both `assistant_screen_type` and `assistant_screen_type_left_enable`, auto-refresh on open, and show a clear **Selected** badge next to **OnePlus Shelf**, **Off**, or **Google Discover**.
+- **Simplified Wireless Card & Cleanup**:
+  - Renamed **Wireless & USB Standalone ADB** to **Wireless**.
+  - Removed USB / TCP 5555, manual Pair Port, 6-Digit Code, Pair & Connect, Auto-Connect, and Manual Connect Port controls — keeping **Pair via Notification Panel** and **Dev Options**.
+  - Removed the Transition Player restriction warning and security patch version reading from the UI and device log.
 - **Version Bump**: `versionCode = 432`, `versionName = "4.3.2"`.

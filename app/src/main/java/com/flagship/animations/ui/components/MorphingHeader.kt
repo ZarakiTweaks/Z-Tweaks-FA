@@ -284,7 +284,7 @@ fun AdbConnectionCard(
                     Icon(Icons.Default.Wifi, contentDescription = null, tint = VioletPrimary)
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        "Wireless & USB Standalone ADB",
+                        "Wireless",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -296,17 +296,16 @@ fun AdbConnectionCard(
                 }
             }
 
-            // Detected Device & Security Patch Strip (from main.py)
+            // Detected Device Strip (security patch & Transition Player check removed)
             AnimatedVisibility(visible = deviceInfo != null) {
                 deviceInfo?.let { info ->
-                    val patchColor = if (info.patchRestricted) RoseError else EmeraldOk
-                    Column(
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
                             .background(MaterialTheme.colorScheme.surfaceVariant)
                             .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
                             text = "${info.model} • ${info.rawVersion} (Android ${info.androidVersion})",
@@ -314,38 +313,18 @@ fun AdbConnectionCard(
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        Text(
-                            text = if (info.patchRestricted) {
-                                "Security Patch: ${info.securityPatch} (June 2026+ — Transition Player Restricted)"
-                            } else {
-                                "Security Patch: ${info.securityPatch.ifBlank { "Unknown" }} (Compatible)"
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = patchColor
-                        )
                     }
                 }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                    onClick = onOpenDevOptions,
-                    modifier = Modifier.weight(1f),
-                    enabled = !isBusy
-                ) {
-                    Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Dev Options", maxLines = 1)
-                }
-                FilledTonalButton(
-                    onClick = onConnectUsbOrTcp,
-                    modifier = Modifier.weight(1f),
-                    enabled = !isBusy
-                ) {
-                    Icon(Icons.Default.Usb, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("USB / TCP 5555", maxLines = 1)
-                }
+            OutlinedButton(
+                onClick = onOpenDevOptions,
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !isBusy
+            ) {
+                Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Dev Options", maxLines = 1)
             }
 
             if (!connected) {
@@ -358,51 +337,6 @@ fun AdbConnectionCard(
                     Spacer(Modifier.width(8.dp))
                     Text("Pair via Notification Panel")
                 }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = pairPort,
-                        onValueChange = onPairPortChange,
-                        label = { Text("Pair Port") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        value = pairingCode,
-                        onValueChange = onPairingCodeChange,
-                        label = { Text("6-Digit Code") },
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = onPairAndConnect,
-                        modifier = Modifier.weight(1f),
-                        enabled = !isBusy
-                    ) {
-                        Text("Pair & Connect")
-                    }
-                    FilledTonalButton(
-                        onClick = onAutoConnect,
-                        modifier = Modifier.weight(1f),
-                        enabled = !isBusy
-                    ) {
-                        Text("Auto-Connect")
-                    }
-                }
-
-                OutlinedTextField(
-                    value = connectPort,
-                    onValueChange = onConnectPortChange,
-                    label = { Text("Manual Connect Port (optional)") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth()
-                )
             }
         }
     }

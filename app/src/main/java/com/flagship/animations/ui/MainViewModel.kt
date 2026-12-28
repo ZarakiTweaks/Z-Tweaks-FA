@@ -366,9 +366,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (!adb.checkConnected()) return@launch
             val info = tpSetup.detectOxygenOsInfo()
             _uiState.update { it.copy(deviceInfo = info) }
-            val patchLabel = info.securityPatch.ifBlank { "Unknown" }
-            val policy = if (info.patchRestricted) "June 2026+ (TP Restricted)" else "Compatible"
-            appendLog("[DEVICE] ${info.model} | ${info.rawVersion} (Android ${info.androidVersion}) | Patch: $patchLabel [$policy]")
+            appendLog("[DEVICE] ${info.model} | ${info.rawVersion} (Android ${info.androidVersion})")
         }
     }
 
