@@ -31,11 +31,20 @@ import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Thermostat
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.painterResource
+import com.flagship.animations.R
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -105,10 +114,15 @@ fun HomeTabContent(
     connectionMode: ConnectionMode,
     deviceInfo: DeviceSecurityInfo?,
     onRefreshTelemetry: () -> Unit,
-    onOpenOtherStorage: () -> Unit
+    onOpenOtherStorage: () -> Unit,
+    onRestartSystemUi: () -> Unit = {},
+    onRebootDevice: () -> Unit = {}
 ) {
     val primary = MaterialTheme.colorScheme.primary
     val secondary = MaterialTheme.colorScheme.secondary
+    val isConnected = connectionMode != ConnectionMode.NONE
+    var showRestartSystemUiDialog by remember { mutableStateOf(false) }
+    var showRebootDeviceDialog by remember { mutableStateOf(false) }
 
     val activeUiTweaksCount = listOf(
         tweaks.aodEnabled,
@@ -371,6 +385,146 @@ fun HomeTabContent(
                     contentDescription = "Refresh Telemetry",
                     tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+    }
+
+    // Device Controls: Restart System UI & Reboot Device
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        HomeDeviceControlCard(
+            modifier = Modifier.weight(1f),
+            title = "Restart System UI",
+            subtitle = if (isConnected) "Reload interface" else "Connect first",
+            iconRes = R.drawable.ic_ctrl_systemui,
+            accent = Color(0xFFA855F7),
+            enabled = isConnected,
+            onClick = { showRestartSystemUiDialog = true }
+        )
+        HomeDeviceControlCard(
+            modifier = Modifier.weight(1f),
+            title = "Reboot Device",
+            subtitle = if (isConnected) "Full restart" else "Connect first",
+            iconRes = R.drawable.ic_ctrl_reboot,
+            accent = RoseError,
+            enabled = isConnected,
+            onClick = { showRebootDeviceDialog = true }
+        )
+    }
+
+    if (showRestartSystemUiDialog) {
+        AlertDialog(
+            onDismissRequest = { showRestartSystemUiDialog = false },
+            title = { Text("Restart System UI?", fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    text = "This will reload the status bar, quick settings, and navigation chrome without rebooting your device.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showRestartSystemUiDialog = false
+                        onRestartSystemUi()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFA855F7))
+                ) {
+                    Text("Restart")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRestartSystemUiDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    if (showRebootDeviceDialog) {
+        AlertDialog(
+            onDismissRequest = { showRebootDeviceDialog = false },
+            title = { Text("Reboot Device?", fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    text = "This will perform a full system reboot of your device. Save any unsaved work first.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showRebootDeviceDialog = false
+                        onRebootDevice()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = RoseError)
+                ) {
+                    Text("Reboot")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRebootDeviceDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun HomeDeviceControlCard(
+    modifier: Modifier = Modifier,
+    title: String,
+    subtitle: String,
+    iconRes: Int,
+    accent: Color,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(Color(0xFF111318))
+            .border(
+                width = 1.dp,
+                color = if (enabled) accent.copy(alpha = 0.28f) else Color.White.copy(alpha = 0.08f),
+                shape = RoundedCornerShape(20.dp)
+            )
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(14.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(accent.copy(alpha = if (enabled) 0.18f else 0.08f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(id = iconRes),
+                    contentDescription = title,
+                    tint = Color.Unspecified,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Column {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

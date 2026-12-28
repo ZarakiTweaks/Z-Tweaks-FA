@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Pins -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M9,2.5V5M15,2.5V5M9,19V21.5M15,19V21.5M2.5,9H5M2.5,15H5M19,9H21.5M19,15H21.5"
+        android:strokeWidth="1.8"
+        android:strokeColor="#A78BFA"
+        android:strokeLineCap="round" />
+    <!-- Outer chip frame -->
+    <path
+        android:fillColor="#2E1A5E"
+        android:pathData="M7,5 H17 A2,2 0 0,1 19,7 V17 A2,2 0 0,1 17,19 H7 A2,2 0 0,1 5,17 V7 A2,2 0 0,1 7,5 Z"
+        android:strokeWidth="1.8"
+        android:strokeColor="#8B5CF6" />
+    <!-- Inner die -->
+    <path
+        android:fillColor="#C4B5FD"
+        android:pathData="M9.5,8.5 H14.5 A1,1 0 0,1 15.5,9.5 V14.5 A1,1 0 0,1 14.5,15.5 H9.5 A1,1 0 0,1 8.5,14.5 V9.5 A1,1 0 0,1 9.5,8.5 Z" />
+</vector>

@@ -15,7 +15,12 @@ Z-Tweaks FA is a Jetpack Compose system utility for **OnePlus / OxygenOS / Color
 
 ---
 
-## ✨ What's New in v4.3.1
+## ✨ What's New in v4.3.2
+
+- **Complete Optimize Tab Upgrade**: Redesigned option tiles with custom multicolour vector icons, real **ON/OFF** toggles with per-profile backup & restore, key-ownership conflict tracking, **Qualcomm SoC detection** for **Processor Optimizer**, compact **Select Compilation Profile** dialog (**Everything** / **Speed Profile** / **Speed**), and a unified **Debloater** toggle that snapshots and restores exact original package states.
+- **Home Device Controls**: Added **Restart System UI** and **Reboot Device** cards with confirmation dialogs directly on **Home**.
+
+### Previously in v4.3.1
 
 - **Fixed System Back Navigation**: Proper `BackHandler` unwinding closes dialogs/sheets first, returns from **Settings** sub-tabs (**Themes** / **Root**) to **Settings**, from **Tweaks** sub-pages (**Live Alerts**, **AOD**, **Animations**, **Blurs**, **Shelf**) to **Tweaks**, and from any secondary tab back to **Home** before exiting.
 

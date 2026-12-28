@@ -286,7 +286,9 @@ fun MainScreen(viewModel: MainViewModel) {
                                 connectionMode = state.connectionMode,
                                 deviceInfo = state.deviceInfo,
                                 onRefreshTelemetry = viewModel::refreshTelemetry,
-                                onOpenOtherStorage = { showOtherStorage = true }
+                                onOpenOtherStorage = { showOtherStorage = true },
+                                onRestartSystemUi = viewModel::restartSystemUi,
+                                onRebootDevice = viewModel::rebootDevice
                             )
                         }
 
@@ -387,12 +389,7 @@ fun MainScreen(viewModel: MainViewModel) {
 
                         DockTab.OPTIMIZATION -> {
                             StackedAnimatedOption(index = 0) {
-                                OptimizationSectionHeader(
-                                    connected = connected,
-                                    isBusy = state.isBusy,
-                                    onRestoreStock = viewModel::restoreStock,
-                                    onRebootDevice = viewModel::rebootDevice
-                                )
+                                OptimizationSectionHeader()
                             }
                             viewModel.getTweaks().forEachIndexed { idx, tweak ->
                                 StackedAnimatedOption(index = idx + 1) {
@@ -401,9 +398,14 @@ fun MainScreen(viewModel: MainViewModel) {
                                         isInjected = tweak.id in state.injectedTweakIds,
                                         connected = connected,
                                         isBusy = state.isBusy,
+                                        isQualcommDevice = state.isQualcommDevice,
+                                        detectedSocLabel = state.detectedSocLabel,
+                                        debloaterSummary = state.debloaterSummary,
                                         compileMode = state.compileMode,
+                                        compileProgress = state.compileProgress,
                                         onCompileModeChange = viewModel::setCompileMode,
-                                        onApply = { viewModel.applyTweak(tweak) }
+                                        onToggle = { enable -> viewModel.toggleProfile(tweak, enable) },
+                                        onStartCompile = { mode -> viewModel.startCompilation(mode) }
                                     )
                                 }
                             }
@@ -472,6 +474,31 @@ fun MainScreen(viewModel: MainViewModel) {
                 }
             )
         }
+    }
+
+    if (state.pendingConflictTweakId != null) {
+        val conflictTweakTitle = viewModel.getTweaks()
+            .firstOrNull { it.id == state.pendingConflictTweakId }?.title ?: "This profile"
+        AlertDialog(
+            onDismissRequest = viewModel::dismissConflictWarning,
+            title = { Text("Profile Conflict Detected", fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    text = "$conflictTweakTitle modifies some of the same system settings/properties as: ${state.pendingConflictProfiles.joinToString(", ")}.\n\nContinuing will track shared key ownership so disabling one profile won't undo another active profile's values.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            },
+            confirmButton = {
+                Button(onClick = viewModel::confirmEnableDespiteConflict) {
+                    Text("Apply Anyway")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::dismissConflictWarning) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 
     if (showOtherStorage) {

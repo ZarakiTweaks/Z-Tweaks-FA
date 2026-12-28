@@ -66,6 +66,12 @@ data class UiState(
     val deviceInfo: DeviceSecurityInfo? = null,
     val rootStatus: RootStatus = RootStatus(),
     val telemetry: DeviceTelemetry = DeviceTelemetry(),
+    val isQualcommDevice: Boolean = true,
+    val detectedSocLabel: String = "",
+    val debloaterSummary: String = "",
+    val compileProgress: String = "",
+    val pendingConflictTweakId: String? = null,
+    val pendingConflictProfiles: List<String> = emptyList(),
     val updateInfo: AppUpdateInfo? = null,
     val showUpdateDialog: Boolean = false,
     val isCheckingUpdate: Boolean = false,
@@ -126,7 +132,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 AppThemeId.valueOf(prefs.getString("selected_theme", AppThemeId.ZT_VIOLET.name)!!)
             }.getOrDefault(AppThemeId.ZT_VIOLET),
             injectedTweakIds = memoryPrefs.getStringSet("injectedTweakIds", emptySet())?.toSet() ?: emptySet(),
-            tweaks = loadSavedTweaksState()
+            tweaks = loadSavedTweaksState(),
+            isQualcommDevice = OptimizationEngine.detectLocalChipset().isQualcomm,
+            detectedSocLabel = OptimizationEngine.detectLocalChipset().label,
+            debloaterSummary = optEngine.getDebloaterBackupSummary()
         )
     )
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()
@@ -172,6 +181,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 if (mode != ConnectionMode.NONE) {
                     refreshDeviceInfo()
+                    refreshChipsetInfo()
                 }
             }
         }
@@ -509,27 +519,96 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun refreshChipsetInfo() {
+        viewModelScope.launch {
+            val soc = optEngine.detectChipsetWithShell()
+            _uiState.update {
+                it.copy(isQualcommDevice = soc.isQualcomm, detectedSocLabel = soc.label)
+            }
+            appendLog("[SOC] Detected: ${soc.label} (${if (soc.isQualcomm) "Qualcomm" else "Non-Qualcomm"})")
+        }
+    }
+
     fun getTweaks(): List<TweakOption> = optEngine.availableTweaks
 
-    fun applyTweak(tweak: TweakOption) {
+    fun toggleProfile(tweak: TweakOption, enable: Boolean, ignoreConflict: Boolean = false) {
+        if (!tweak.isToggleable) return
+        if (enable && !ignoreConflict) {
+            val conflicts = optEngine.findConflictingActiveProfiles(tweak, _uiState.value.injectedTweakIds)
+            if (conflicts.isNotEmpty()) {
+                _uiState.update {
+                    it.copy(
+                        pendingConflictTweakId = tweak.id,
+                        pendingConflictProfiles = conflicts
+                    )
+                }
+                appendLog("[CONFLICT] ${tweak.title} shares keys with: ${conflicts.joinToString(", ")}")
+                return
+            }
+        }
         viewModelScope.launch {
-            _uiState.update { it.copy(isBusy = true) }
+            _uiState.update { it.copy(isBusy = true, pendingConflictTweakId = null, pendingConflictProfiles = emptyList()) }
             val tpActive = tpSetup.isTpActive()
-            val ok = optEngine.applyTweak(
-                tweak = tweak,
-                compileMode = _uiState.value.compileMode,
-                tpActive = tpActive,
-                onLog = ::appendLog
-            )
+            val ok = if (enable) {
+                optEngine.applyTweak(
+                    tweak = tweak,
+                    compileMode = _uiState.value.compileMode,
+                    tpActive = tpActive,
+                    activeProfileIds = _uiState.value.injectedTweakIds,
+                    onLog = ::appendLog
+                )
+            } else {
+                optEngine.disableProfile(
+                    tweak = tweak,
+                    activeProfileIds = _uiState.value.injectedTweakIds,
+                    onLog = ::appendLog
+                )
+            }
             _uiState.update { state ->
-                val updatedIds = if (ok) state.injectedTweakIds + tweak.id else state.injectedTweakIds
+                val updatedIds = when {
+                    ok && enable -> state.injectedTweakIds + tweak.id
+                    ok && !enable -> state.injectedTweakIds - tweak.id
+                    else -> state.injectedTweakIds
+                }
                 memoryPrefs.edit().putStringSet("injectedTweakIds", updatedIds).apply()
                 state.copy(
                     isBusy = false,
-                    injectedTweakIds = updatedIds
+                    injectedTweakIds = updatedIds,
+                    debloaterSummary = optEngine.getDebloaterBackupSummary()
                 )
             }
         }
+    }
+
+    fun dismissConflictWarning() {
+        _uiState.update { it.copy(pendingConflictTweakId = null, pendingConflictProfiles = emptyList()) }
+    }
+
+    fun confirmEnableDespiteConflict() {
+        val id = _uiState.value.pendingConflictTweakId ?: return
+        val tweak = optEngine.availableTweaks.firstOrNull { it.id == id } ?: return
+        toggleProfile(tweak, enable = true, ignoreConflict = true)
+    }
+
+    fun startCompilation(mode: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true, compileMode = mode, compileProgress = "Starting $mode compilation...") }
+            val ok = optEngine.compileAllSystemApps(
+                mode = mode,
+                onProgress = { msg -> _uiState.update { it.copy(compileProgress = msg) } },
+                onLog = ::appendLog
+            )
+            _uiState.update {
+                it.copy(
+                    isBusy = false,
+                    compileProgress = if (ok) "Completed ($mode)" else "Finished with warnings ($mode)"
+                )
+            }
+        }
+    }
+
+    fun applyTweak(tweak: TweakOption) {
+        toggleProfile(tweak, enable = true)
     }
 
     fun restoreStock() {

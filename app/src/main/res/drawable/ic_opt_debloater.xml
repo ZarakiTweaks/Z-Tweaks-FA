@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Package cube -->
+    <path
+        android:fillColor="#3A1F0D"
+        android:pathData="M12,3 L20,7.5 V16.5 L12,21 L4,16.5 V7.5 Z"
+        android:strokeWidth="1.8"
+        android:strokeColor="#FB923C"
+        android:strokeLineJoin="round" />
+    <!-- Lid fold -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M4,7.5 L12,12 L20,7.5 M12,12 V21"
+        android:strokeWidth="1.6"
+        android:strokeColor="#FDBA74"
+        android:strokeLineJoin="round" />
+    <!-- Cleanup spark -->
+    <path
+        android:fillColor="#FED7AA"
+        android:pathData="M17.5,1.5 L18.3,3.7 L20.5,4.5 L18.3,5.3 L17.5,7.5 L16.7,5.3 L14.5,4.5 L16.7,3.7 Z" />
+</vector>

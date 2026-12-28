@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Outer GPU / frame -->
+    <path
+        android:fillColor="#122645"
+        android:pathData="M5,5 H19 A2.2,2.2 0 0,1 21.2,7.2 V16.8 A2.2,2.2 0 0,1 19,19 H5 A2.2,2.2 0 0,1 2.8,16.8 V7.2 A2.2,2.2 0 0,1 5,5 Z"
+        android:strokeWidth="1.8"
+        android:strokeColor="#3B82F6" />
+    <!-- Diagonal speed facets -->
+    <path
+        android:fillColor="#60A5FA"
+        android:pathData="M6.5,15.5 L11.5,8.5 L14.5,12.5 L17.5,9.5 L17.5,15.5 Z" />
+    <!-- Top accent dot -->
+    <path
+        android:fillColor="#93C5FD"
+        android:pathData="M8,9 A1.4,1.4 0 1,1 7.99,9 Z" />
+</vector>
