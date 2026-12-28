@@ -1,5 +1,6 @@
 package com.flagship.animations.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -112,6 +113,31 @@ fun MainScreen(viewModel: MainViewModel) {
                     stiffness = Spring.StiffnessMediumLow
                 )
             )
+        }
+    }
+
+    val hasBackDestination = showTerminalSheet ||
+        showOtherStorage ||
+        state.showUpdateDialog ||
+        (pagerState.currentPage == DockTab.SETTINGS.ordinal && (showThemesSubTab || showRootSubTab)) ||
+        (pagerState.currentPage == DockTab.TWEAKS.ordinal && activeTweaksSubPage != TweaksSubPage.MAIN) ||
+        pagerState.currentPage != DockTab.HOME.ordinal
+
+    BackHandler(enabled = hasBackDestination) {
+        when {
+            showTerminalSheet -> showTerminalSheet = false
+            showOtherStorage -> showOtherStorage = false
+            state.showUpdateDialog -> viewModel.dismissUpdateDialog()
+            pagerState.currentPage == DockTab.SETTINGS.ordinal && (showThemesSubTab || showRootSubTab) -> {
+                showThemesSubTab = false
+                showRootSubTab = false
+            }
+            pagerState.currentPage == DockTab.TWEAKS.ordinal && activeTweaksSubPage != TweaksSubPage.MAIN -> {
+                activeTweaksSubPage = TweaksSubPage.MAIN
+            }
+            pagerState.currentPage != DockTab.HOME.ordinal -> {
+                scrollToTab(DockTab.HOME)
+            }
         }
     }
 
