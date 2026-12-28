@@ -157,56 +157,14 @@ fun LiveAlertsEntryCard(
         else -> "Disabled • App support OFF"
     }
 
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(20.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), RoundedCornerShape(20.dp))
-            .clickable(onClick = onClick)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f)
-            ) {
-                LiveAlertsIconBadge(size = 40.dp, active = tweaks.liveAlertEnabled)
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    Text(
-                        text = "Live Alerts",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = "Control your device's Live Alert behaviour.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = activeSummary,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (tweaks.liveAlertEnabled) EmeraldOk else MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
-            Spacer(Modifier.width(8.dp))
-            Icon(
-                imageVector = Icons.Default.ChevronRight,
-                contentDescription = "Open Live Alerts",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
+    TweakOptionEntryCard(
+        title = "Live Alerts",
+        subtitle = "Control your device's Live Alert behaviour.",
+        statusText = activeSummary,
+        statusActive = tweaks.liveAlertEnabled,
+        leading = { LiveAlertsIconBadge(size = 40.dp, active = tweaks.liveAlertEnabled) },
+        onClick = onClick
+    )
 }
 
 /**

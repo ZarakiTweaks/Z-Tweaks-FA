@@ -649,7 +649,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val matBlur = adb.execShell("settings get system system_material_blur_enable").output.trim()
             val matStroke = adb.execShell("settings get system system_material_stroke_enable").output.trim()
             val liveAlert = adb.execShell("getprop debug.systemui.anim_level").output.trim()
-            val shelfType = adb.execShell("settings get secure assistant_screen_type").output.trim()
+            val shelfTypeRaw = adb.execShell("settings get secure assistant_screen_type").output.trim()
+            val shelfLeftEnable = adb.execShell("settings get secure assistant_screen_type_left_enable").output.trim()
+            val resolvedShelf = when {
+                shelfLeftEnable == "0" -> "0"
+                shelfTypeRaw == "0" || shelfTypeRaw == "1" || shelfTypeRaw == "2" -> shelfTypeRaw
+                else -> "2"
+            }
             val liveAlertFlag = adb.execShell("settings get global seedling_bubble_switch").output.trim()
             val liveAlertExcl = adb.execShell("settings get global livealert_disable_seedling").output.trim()
 
@@ -664,7 +670,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         liveBlurEnabled = matBlur == "1",
                         contourGlowEnabled = matStroke == "1",
                         liveAlertBlurEnabled = liveAlert == "1",
-                        assistantScreenType = if (shelfType == "null") "" else shelfType,
+                        assistantScreenType = resolvedShelf,
                         liveAlertEnabled = liveAlertFlag == "1",
                         liveAlertAppSupportEnabled = !isPackageExcluded(liveAlertExcl, ZOMATO_PACKAGE)
                     )

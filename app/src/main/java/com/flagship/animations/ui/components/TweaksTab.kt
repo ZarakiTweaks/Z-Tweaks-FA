@@ -142,17 +142,18 @@ fun TweaksTabContent(
 
         // 4. Shelf (-1 Screen) Entry Card
         StackedAnimatedOption(index = 4) {
-            val shelfLabel = when (tweaks.assistantScreenType) {
-                "1" -> "OnePlus Shelf enabled"
-                "0" -> "Disabled (No -1 screen)"
-                "2" -> "Google Discover (default)"
-                else -> "Unknown / Unset"
+            val effectiveShelf = tweaks.assistantScreenType.ifBlank { "2" }
+            val shelfLabel = when (effectiveShelf) {
+                "1" -> "Selected: OnePlus Shelf"
+                "0" -> "Selected: Off (Disabled)"
+                "2" -> "Selected: Google Discover"
+                else -> "Selected: Google Discover"
             }
             TweakOptionEntryCard(
                 title = "Shelf",
                 subtitle = "Switch between Shelf, Discover, or Off.",
                 statusText = shelfLabel,
-                statusActive = tweaks.assistantScreenType == "1",
+                statusActive = effectiveShelf == "1",
                 leading = { ShelfLogo() },
                 onClick = { onOpenSubPage(TweaksSubPage.SHELF) }
             )

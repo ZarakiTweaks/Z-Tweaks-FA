@@ -1,6 +1,12 @@
 package com.flagship.animations.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,9 +17,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -36,11 +44,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -65,8 +76,28 @@ enum class TweaksSubPage {
 fun TweakOptionIconBadge(
     icon: ImageVector,
     accent: Color,
-    size: Dp = 40.dp
+    size: Dp = 40.dp,
+    active: Boolean = true
 ) {
+    val infinite = rememberInfiniteTransition(label = "tweak_icon_pulse")
+    val pulseScale by infinite.animateFloat(
+        initialValue = 0.92f,
+        targetValue = 1.28f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1600, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "tweak_pulse_scale"
+    )
+    val pulseAlpha by infinite.animateFloat(
+        initialValue = 0.42f,
+        targetValue = 0f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1600, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "tweak_pulse_alpha"
+    )
     val corner = size * 0.30f
     Box(
         modifier = Modifier
@@ -83,6 +114,19 @@ fun TweakOptionIconBadge(
             .border(1.dp, accent.copy(alpha = 0.38f), RoundedCornerShape(corner)),
         contentAlignment = Alignment.Center
     ) {
+        if (active) {
+            Box(
+                modifier = Modifier
+                    .size(size * 0.56f)
+                    .graphicsLayer {
+                        scaleX = pulseScale
+                        scaleY = pulseScale
+                        alpha = pulseAlpha
+                    }
+                    .clip(CircleShape)
+                    .background(accent)
+            )
+        }
         Icon(
             imageVector = icon,
             contentDescription = null,
@@ -112,6 +156,7 @@ fun TweakOptionEntryCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(min = 96.dp)
                 .padding(16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
@@ -510,11 +555,15 @@ fun ShelfSettingsScreen(
     onApplyShelfMode: (String) -> Unit,
     logo: @Composable () -> Unit
 ) {
-    val shelfLabel = when (tweaks.assistantScreenType) {
-        "1" -> "Shelf (enabled)"
-        "0" -> "Disabled (No -1 screen)"
-        "2" -> "Google Discover (default)"
-        else -> "Unknown / Unset"
+    val effectiveMode = tweaks.assistantScreenType.ifBlank { "2" }
+    val shelfLabel = when (effectiveMode) {
+        "1" -> "OnePlus Shelf"
+        "0" -> "Off (Disabled)"
+        "2" -> "Google Discover"
+        else -> "Google Discover"
+    }
+    LaunchedEffect(connected) {
+        if (connected) onRefresh()
     }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         TweakSubScreenHeader(
@@ -527,7 +576,7 @@ fun ShelfSettingsScreen(
         )
         TweakHeroCard(
             title = "Shelf (-1 Screen)",
-            subtitle = "Current: $shelfLabel"
+            subtitle = "Selected: $shelfLabel"
         ) {
             logo()
         }
@@ -549,7 +598,7 @@ fun ShelfSettingsScreen(
                     Triple("0", "Off (Disable Discover)", "Removes left-swipe screen completely (type=0, left_enable=0)."),
                     Triple("2", "Google Discover", "Restores default Google Discover feed (type=2, left_enable=1).")
                 ).forEach { (mode, title, desc) ->
-                    val selected = tweaks.assistantScreenType == mode
+                    val selected = effectiveMode == mode
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -559,9 +608,9 @@ fun ShelfSettingsScreen(
                                 else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                             )
                             .border(
-                                1.dp,
-                                if (selected) VioletPrimary else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
-                                RoundedCornerShape(12.dp)
+                                width = if (selected) 1.5.dp else 1.dp,
+                                color = if (selected) VioletPrimary else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
+                                shape = RoundedCornerShape(12.dp)
                             )
                             .clickable(enabled = connected && !isBusy) { onApplyShelfMode(mode) }
                             .padding(12.dp),
@@ -572,7 +621,18 @@ fun ShelfSettingsScreen(
                             Text(desc, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         if (selected) {
-                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = EmeraldOk, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .background(EmeraldOk.copy(alpha = 0.16f))
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = EmeraldOk, modifier = Modifier.size(14.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Selected", style = MaterialTheme.typography.labelSmall, color = EmeraldOk, fontWeight = FontWeight.SemiBold)
+                            }
                         }
                     }
                 }

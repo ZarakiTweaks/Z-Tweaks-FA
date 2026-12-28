@@ -25,4 +25,8 @@
   - Snapshots original per-package state (`ENABLED` / `DISABLED` / `ABSENT`) before modifying, protects critical system packages, and on OFF restores **only** packages that were originally enabled (`pm enable` / `cmd package install-existing`).
 - **Home Tab Device Controls**:
   - Added **Restart System UI** (Purple) and **Reboot Device** (Red) cards with confirmation dialogs matching the existing Home design.
+- **Tweaks Tab Polish Fixes**:
+  - Unified **Live Alerts** entry card sizing (`heightIn(min = 96.dp)`) by reusing `TweakOptionEntryCard` so all Tweaks cards match uniformly.
+  - Added subtle pulsing icon animations to **Always-On Display (AOD)**, **Animations**, and **Blurs & SystemUI Effects** badges (matching **Live Alerts**).
+  - Fixed **Shelf** selection display to accurately read both `assistant_screen_type` and `assistant_screen_type_left_enable`, auto-refresh on open, and show a clear **Selected** badge next to **OnePlus Shelf**, **Off**, or **Google Discover**.
 - **Version Bump**: `versionCode = 432`, `versionName = "4.3.2"`.
