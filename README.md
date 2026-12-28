@@ -11,14 +11,37 @@
 
 </div>
 
-Z-Tweaks FA is a Jetpack Compose system utility for **OnePlus / OxygenOS / ColorOS** devices. It delivers flagship animations, real-time system blur controls, Live Alerts management, live device telemetry, an interactive Other Storage inspector, and reversible optimization profiles over **Root (`su`)**, **Shizuku**, **Wireless ADB**, or **USB OTG / TCP 5555**.
+Z-Tweaks FA is a Jetpack Compose system utility for **OnePlus / OxygenOS / ColorOS** devices. It delivers flagship animations, real-time system blur controls, Live Alerts management, live device telemetry, an interactive Other Storage inspector, and reversible optimization profiles over **Root (`su`)**, **Shizuku**, or **Wireless Debugging**.
+
+---
+
+## 📱 Screenshots
+
+<p align="center">
+  <table>
+    <tr>
+      <td align="center"><b>Home</b></td>
+      <td align="center"><b>Tweaks</b></td>
+      <td align="center"><b>Optimize</b></td>
+      <td align="center"><b>Settings</b></td>
+    </tr>
+    <tr>
+      <td><img src="screenshots/home.jpg" alt="Z-Tweaks FA Home" width="210" /></td>
+      <td><img src="screenshots/tweaks.jpg" alt="Z-Tweaks FA Tweaks" width="210" /></td>
+      <td><img src="screenshots/optimize.jpg" alt="Z-Tweaks FA Optimize" width="210" /></td>
+      <td><img src="screenshots/settings.jpg" alt="Z-Tweaks FA Settings" width="210" /></td>
+    </tr>
+  </table>
+</p>
 
 ---
 
 ## ✨ What's New in v4.3.2
 
 - **Complete Optimize Tab Upgrade**: Redesigned option tiles with custom multicolour vector icons, real **ON/OFF** toggles with per-profile backup & restore, key-ownership conflict tracking, **Qualcomm SoC detection** for **Processor Optimizer**, compact **Select Compilation Profile** dialog (**Everything** / **Speed Profile** / **Speed**), and a unified **Debloater** toggle that snapshots and restores exact original package states.
-- **Home Device Controls**: Added **Restart System UI** and **Reboot Device** cards with confirmation dialogs directly on **Home**.
+- **Live System Telemetry Refresh**: Tap anywhere on the redesigned **Live System Telemetry** card for an animated instant refresh of storage, RAM, and thermal readings with live status feedback.
+- **Home Device Controls**: Symmetrical **Restart System UI** and **Reboot Device** cards with confirmation dialogs directly on **Home**.
+- **Simplified Wireless Setup**: Streamlined **Wireless** connection card in **Settings** with **Dev Options** and notification-panel pairing.
 
 ### Previously in v4.3.1
 
@@ -61,20 +84,18 @@ Z-Tweaks FA is a Jetpack Compose system utility for **OnePlus / OxygenOS / Color
 - **Shelf (-1 Screen)**: Switch between **OnePlus Shelf**, **Off (Disable Discover)**, and **Google Discover**.
 
 ### ⚡ Optimize Tab (Reversible Profiles)
-- **Balanced Profile** (`Balanced.sh` — 1,496 commands)
-- **Qualcomm Only Profile** (`Qualcom_only.sh` — 11 commands)
-- **Lite Power Saving Profile** (`Lite_ps.sh` — 85 commands)
-- **Vulkan Renderer Profile** (`Vulkan.sh` — 13 commands)
-- **OxygenOS Material UI Blur & Stroke** (enables blur & stroke + restarts SystemUI)
+- **Optimal Tweak** (`Balanced.sh` — 1,496 commands)
+- **Processor Optimizer** (`Qualcom_only.sh` — 11 commands, with Qualcomm SoC detection)
+- **Battery** (`Lite_ps.sh` — 85 commands)
+- **Graphics** (`Vulkan.sh` — 13 commands)
 - **Compile All System & User Apps** (`Compile.sh` — ART `everything` / `speed-profile` / `speed` + `bg-dexopt-job`)
-- **Safe Debloater Profile** (`Debloater.sh` — 72 packages: 5 disable, 67 uninstall for user 0)
-- **Restore Debloated Apps** (re-enable 5 & reinstall 67 packages)
+- **Safe Debloater** (`Debloater.sh` — unified toggle that snapshots and restores exact original package states for 72 packages)
 - One-tap **Restore Stock** and **Reboot Device** controls.
 
 ### ⚙️ Settings & UI
 - **Dedicated Root Tab**: Live `su` binary detection & path, UID 0 grant status, manager detection (KernelSU / Magisk / APatch), SELinux state, and automatic Root connection on startup when granted.
 - **Themes Sub-Tab**: ZT Violet Glass, OxygenOS Crimson, Cyber Cyan, Emerald Stealth, and AMOLED Pure Black.
-- **Shizuku & ADB Connections**: Built-in Wireless Debugging (TLS 1.3 + SPAKE2+ pairing & mDNS discovery), Notification Panel pairing helper, USB OTG, TCP `5555`, and built-in **ADB/Root Shell Terminal**.
+- **Shizuku & Wireless Connections**: One-tap **Shizuku Bridge**, streamlined **Wireless** setup with **Dev Options** & notification-panel pairing, and built-in **ADB/Root Shell Terminal**.
 - **GitHub Update Checker**: Automatic release check on startup when online, dismissible **Update Available** popup dialog, and manual **Check for Updates** card.
 - **Try ZBoard**: Quick link to [zboard-gboard-patches](https://github.com/ZarakiTweaks/zboard-gboard-patches).
 - **Live Glass Floating Dock**: Real-time `GraphicsLayer` + `RenderEffect` backdrop blur (Android 12+), damped drag-to-switch capsule lens, interactive radial touch glow, and haptic feedback.
@@ -86,8 +107,7 @@ Z-Tweaks FA is a Jetpack Compose system utility for **OnePlus / OxygenOS / Color
 
 1. **Root (`su`)** — Auto-connects on launch when granted by **KernelSU**, **Magisk**, or **APatch**.
 2. **Shizuku** — Elevated ADB bridge without root.
-3. **Wireless Debugging** — Standalone TLS 1.3 + SPAKE2+ pairing and mDNS auto-discovery.
-4. **USB OTG / TCP `5555`** — Direct wired or local TCP ADB connection.
+3. **Wireless Debugging** — Pair via the Notification Panel and connect seamlessly over Wi-Fi.
 
 ---
 
@@ -95,7 +115,7 @@ Z-Tweaks FA is a Jetpack Compose system utility for **OnePlus / OxygenOS / Color
 
 1. Download the latest APK from [Releases](https://github.com/ZarakiTweaks/Z-Tweaks-FA/releases/latest).
 2. Install on Android 8.0+ (API 26+, Target SDK 35).
-3. Grant **Root**, connect **Shizuku**, or pair via **Wireless Debugging** / **USB** in **Settings**.
+3. Grant **Root**, connect **Shizuku**, or pair via **Wireless Debugging** in **Settings**.
 
 > **Note:** Availability of certain OxygenOS / ColorOS flags (such as Live Alerts, AOD, or blur properties) depends on your firmware build.
 
