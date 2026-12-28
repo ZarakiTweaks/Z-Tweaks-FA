@@ -8,18 +8,24 @@ import android.os.BatteryManager
 import android.os.Build
 import android.os.Environment
 import android.os.StatFs
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -42,9 +48,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import com.flagship.animations.R
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -345,58 +356,127 @@ fun HomeTabContent(
         }
     }
 
-    // Live Telemetry Refresh Bar
+    // Live Telemetry Refresh Card (Redesigned)
+    val telemetryScope = rememberCoroutineScope()
+    val refreshRotation = remember { Animatable(0f) }
+    var isRefreshingTelemetry by remember { mutableStateOf(false) }
+    var telemetryFeedback by remember { mutableStateOf<String?>(null) }
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
-            .background(Color(0xFF111318))
-            .border(1.dp, Color.White.copy(alpha = 0.09f), RoundedCornerShape(20.dp))
-            .clickable { onRefreshTelemetry() }
-            .padding(14.dp)
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(
+                        Color(0xFF141720),
+                        Color(0xFF101218)
+                    )
+                )
+            )
+            .border(
+                width = 1.dp,
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        if (isRefreshingTelemetry) primary.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.14f),
+                        Color.White.copy(alpha = 0.05f)
+                    )
+                ),
+                shape = RoundedCornerShape(20.dp)
+            )
+            .clickable(enabled = !isRefreshingTelemetry) {
+                isRefreshingTelemetry = true
+                telemetryFeedback = "Refreshing sensors..."
+                telemetryScope.launch {
+                    val result = runCatching { onRefreshTelemetry() }
+                    refreshRotation.animateTo(
+                        targetValue = refreshRotation.value + 360f,
+                        animationSpec = tween(durationMillis = 620, easing = FastOutSlowInEasing)
+                    )
+                    telemetryFeedback = if (result.isSuccess) {
+                        "Updated • Storage, RAM & thermals synced"
+                    } else {
+                        "Refresh failed • Tap to retry"
+                    }
+                    isRefreshingTelemetry = false
+                    delay(2200L)
+                    if (!isRefreshingTelemetry) telemetryFeedback = null
+                }
+            }
+            .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(if (isRefreshingTelemetry) primary else EmeraldOk)
+                    )
+                    Text(
+                        text = "Live System Telemetry",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
                 Text(
-                    text = "Live System Telemetry",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "Tap to refresh storage, free RAM & thermal sensors",
+                    text = telemetryFeedback ?: "Tap to refresh storage, free RAM & thermal sensors",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = when {
+                        telemetryFeedback?.startsWith("Refresh failed") == true -> RoseError
+                        isRefreshingTelemetry -> primary
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    }
                 )
             }
+            Spacer(Modifier.width(12.dp))
             Box(
                 modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.08f)),
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(primary.copy(alpha = if (isRefreshingTelemetry) 0.24f else 0.14f))
+                    .border(
+                        width = 1.dp,
+                        color = primary.copy(alpha = if (isRefreshingTelemetry) 0.50f else 0.28f),
+                        shape = RoundedCornerShape(12.dp)
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.Refresh,
                     contentDescription = "Refresh Telemetry",
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(18.dp)
+                    tint = primary,
+                    modifier = Modifier
+                        .size(19.dp)
+                        .graphicsLayer { rotationZ = refreshRotation.value }
                 )
             }
         }
     }
 
-    // Device Controls: Restart System UI & Reboot Device
+    // Device Controls: Restart System UI & Reboot Device (Equal Width & Height)
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Max),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         HomeDeviceControlCard(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
             title = "Restart System UI",
             subtitle = if (isConnected) "Reload interface" else "Connect first",
             iconRes = R.drawable.ic_ctrl_systemui,
@@ -405,7 +485,9 @@ fun HomeTabContent(
             onClick = { showRestartSystemUiDialog = true }
         )
         HomeDeviceControlCard(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
             title = "Reboot Device",
             subtitle = if (isConnected) "Full restart" else "Connect first",
             iconRes = R.drawable.ic_ctrl_reboot,
@@ -486,6 +568,7 @@ private fun HomeDeviceControlCard(
 ) {
     Box(
         modifier = modifier
+            .heightIn(min = 68.dp)
             .clip(RoundedCornerShape(20.dp))
             .background(Color(0xFF111318))
             .border(
@@ -494,9 +577,11 @@ private fun HomeDeviceControlCard(
                 shape = RoundedCornerShape(20.dp)
             )
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(14.dp)
+            .padding(horizontal = 12.dp, vertical = 14.dp),
+        contentAlignment = Alignment.CenterStart
     ) {
         Row(
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -514,16 +599,25 @@ private fun HomeDeviceControlCard(
                     modifier = Modifier.size(20.dp)
                 )
             }
-            Column {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.labelLarge,
+                    fontSize = 12.5.sp,
+                    lineHeight = 15.sp,
+                    letterSpacing = (-0.2).sp,
                     fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                     color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
