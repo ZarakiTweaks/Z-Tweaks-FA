@@ -43,7 +43,11 @@ data class TweaksState(
     val contourGlowEnabled: Boolean = false,
     val liveAlertBlurEnabled: Boolean = false,
     val pendingSystemUiRestart: Boolean = false,
-    val assistantScreenType: String = ""
+    val assistantScreenType: String = "",
+    val liveAlertEnabled: Boolean = false,
+    val liveAlertAppSupportEnabled: Boolean = true,
+    val liveAlertStatusMessage: String = "",
+    val liveAlertIsError: Boolean = false
 )
 
 data class UiState(
@@ -93,7 +97,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         contourGlowEnabled = memoryPrefs.getBoolean("contourGlowEnabled", false),
         liveAlertBlurEnabled = memoryPrefs.getBoolean("liveAlertBlurEnabled", false),
         pendingSystemUiRestart = memoryPrefs.getBoolean("pendingSystemUiRestart", false),
-        assistantScreenType = memoryPrefs.getString("assistantScreenType", "") ?: ""
+        assistantScreenType = memoryPrefs.getString("assistantScreenType", "") ?: "",
+        liveAlertEnabled = memoryPrefs.getBoolean("liveAlertEnabled", false),
+        liveAlertAppSupportEnabled = memoryPrefs.getBoolean("liveAlertAppSupportEnabled", true)
     )
 
     private fun saveTweaksState(t: TweaksState) {
@@ -108,6 +114,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             .putBoolean("liveAlertBlurEnabled", t.liveAlertBlurEnabled)
             .putBoolean("pendingSystemUiRestart", t.pendingSystemUiRestart)
             .putString("assistantScreenType", t.assistantScreenType)
+            .putBoolean("liveAlertEnabled", t.liveAlertEnabled)
+            .putBoolean("liveAlertAppSupportEnabled", t.liveAlertAppSupportEnabled)
             .apply()
     }
 
@@ -563,6 +571,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val matStroke = adb.execShell("settings get system system_material_stroke_enable").output.trim()
             val liveAlert = adb.execShell("getprop debug.systemui.anim_level").output.trim()
             val shelfType = adb.execShell("settings get secure assistant_screen_type").output.trim()
+            val liveAlertFlag = adb.execShell("settings get global seedling_bubble_switch").output.trim()
+            val liveAlertExcl = adb.execShell("settings get global livealert_disable_seedling").output.trim()
 
             _uiState.update { s ->
                 s.copy(
@@ -575,11 +585,222 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         liveBlurEnabled = matBlur == "1",
                         contourGlowEnabled = matStroke == "1",
                         liveAlertBlurEnabled = liveAlert == "1",
-                        assistantScreenType = if (shelfType == "null") "" else shelfType
+                        assistantScreenType = if (shelfType == "null") "" else shelfType,
+                        liveAlertEnabled = liveAlertFlag == "1",
+                        liveAlertAppSupportEnabled = !isPackageExcluded(liveAlertExcl, ZOMATO_PACKAGE)
                     )
                 )
             }
         }
+    }
+
+    // --- Live Alerts (Settings.Global: seedling_bubble_switch & livealert_disable_seedling) ---
+
+    private fun parseExclusionPackages(raw: String): List<String> {
+        val cleaned = raw.trim()
+        if (cleaned.isEmpty() || cleaned.equals("null", ignoreCase = true)) return emptyList()
+        return cleaned.split(';')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.equals("null", ignoreCase = true) }
+    }
+
+    private fun isPackageExcluded(raw: String, pkg: String): Boolean =
+        parseExclusionPackages(raw).any { it == pkg }
+
+    private fun removePackageFromExclusion(raw: String, pkg: String): String {
+        val remaining = parseExclusionPackages(raw).filterNot { it == pkg }
+        return if (remaining.isEmpty()) "" else remaining.joinToString(separator = ";", postfix = ";")
+    }
+
+    private fun addPackageToExclusion(raw: String, pkg: String): String {
+        val current = parseExclusionPackages(raw).toMutableList()
+        if (pkg !in current) {
+            current.add(pkg)
+        }
+        return current.joinToString(separator = ";", postfix = ";")
+    }
+
+    private fun shellSingleQuote(value: String): String =
+        "'" + value.replace("'", "'\\''") + "'"
+
+    fun refreshLiveAlertsState() {
+        viewModelScope.launch {
+            if (!adb.ensureConnected()) {
+                _uiState.update { s ->
+                    s.copy(
+                        tweaks = s.tweaks.copy(
+                            liveAlertStatusMessage = "Connect via Root, Shizuku, Wireless ADB, or USB first.",
+                            liveAlertIsError = true
+                        )
+                    )
+                }
+                return@launch
+            }
+            val flagRes = adb.execShell("settings get global seedling_bubble_switch")
+            val exclRes = adb.execShell("settings get global livealert_disable_seedling")
+
+            if (!flagRes.isSuccess || !exclRes.isSuccess) {
+                val err = listOf(flagRes, exclRes).firstOrNull { !it.isSuccess }?.output.orEmpty()
+                appendLog("[LIVE ALERTS] Failed to read system settings: $err")
+                _uiState.update { s ->
+                    s.copy(
+                        tweaks = s.tweaks.copy(
+                            liveAlertStatusMessage = "Could not read Live Alert settings. Check privileged access.",
+                            liveAlertIsError = true
+                        )
+                    )
+                }
+                return@launch
+            }
+
+            val flagVal = flagRes.output.trim()
+            val exclVal = exclRes.output.trim()
+            _uiState.update { s ->
+                s.copy(
+                    tweaks = s.tweaks.copy(
+                        liveAlertEnabled = flagVal == "1",
+                        liveAlertAppSupportEnabled = !isPackageExcluded(exclVal, ZOMATO_PACKAGE),
+                        liveAlertStatusMessage = "",
+                        liveAlertIsError = false
+                    )
+                )
+            }
+        }
+    }
+
+    fun setLiveAlertEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true) }
+            if (!adb.ensureConnected()) {
+                _uiState.update { s ->
+                    s.copy(
+                        isBusy = false,
+                        tweaks = s.tweaks.copy(
+                            liveAlertStatusMessage = "Connect via Root, Shizuku, Wireless ADB, or USB first.",
+                            liveAlertIsError = true
+                        )
+                    )
+                }
+                return@launch
+            }
+
+            val target = if (enabled) "1" else "0"
+            val writeRes = adb.execShell("settings put global seedling_bubble_switch $target")
+            val verifyRes = adb.execShell("settings get global seedling_bubble_switch")
+            val readback = verifyRes.output.trim()
+            val verified = writeRes.isSuccess && verifyRes.isSuccess && readback == target
+
+            if (verified) {
+                appendLog("[LIVE ALERTS] Live Alert ${if (enabled) "enabled" else "disabled"} (readback=$readback)")
+                _uiState.update { s ->
+                    s.copy(
+                        isBusy = false,
+                        tweaks = s.tweaks.copy(
+                            liveAlertEnabled = readback == "1",
+                            liveAlertStatusMessage = "Live Alert ${if (enabled) "enabled" else "disabled"} successfully.",
+                            liveAlertIsError = false
+                        )
+                    )
+                }
+            } else {
+                appendLog("[LIVE ALERTS] Write failed (exit=${writeRes.exitCode}, readback='$readback', out='${writeRes.output}')")
+                _uiState.update { s ->
+                    s.copy(
+                        isBusy = false,
+                        tweaks = s.tweaks.copy(
+                            liveAlertEnabled = readback == "1",
+                            liveAlertStatusMessage = "Failed to update Live Alert. Verify Root/Shizuku/ADB permission.",
+                            liveAlertIsError = true
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun setLiveAlertAppSupportEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isBusy = true) }
+            if (!adb.ensureConnected()) {
+                _uiState.update { s ->
+                    s.copy(
+                        isBusy = false,
+                        tweaks = s.tweaks.copy(
+                            liveAlertStatusMessage = "Connect via Root, Shizuku, Wireless ADB, or USB first.",
+                            liveAlertIsError = true
+                        )
+                    )
+                }
+                return@launch
+            }
+
+            val currentRes = adb.execShell("settings get global livealert_disable_seedling")
+            if (!currentRes.isSuccess) {
+                appendLog("[LIVE ALERTS] Failed to read current app exclusion list: ${currentRes.output}")
+                _uiState.update { s ->
+                    s.copy(
+                        isBusy = false,
+                        tweaks = s.tweaks.copy(
+                            liveAlertStatusMessage = "Could not read current exclusion list. No changes were made.",
+                            liveAlertIsError = true
+                        )
+                    )
+                }
+                return@launch
+            }
+
+            val currentRaw = currentRes.output.trim()
+            val updatedList = if (enabled) {
+                removePackageFromExclusion(currentRaw, ZOMATO_PACKAGE)
+            } else {
+                addPackageToExclusion(currentRaw, ZOMATO_PACKAGE)
+            }
+
+            val writeRes = if (enabled && updatedList.isEmpty()) {
+                adb.execShell("settings delete global livealert_disable_seedling")
+            } else {
+                adb.execShell("settings put global livealert_disable_seedling ${shellSingleQuote(updatedList)}")
+            }
+
+            val verifyRes = adb.execShell("settings get global livealert_disable_seedling")
+            val readbackRaw = verifyRes.output.trim()
+            val isExcludedAfter = isPackageExcluded(readbackRaw, ZOMATO_PACKAGE)
+            val verified = writeRes.isSuccess && verifyRes.isSuccess && (isExcludedAfter == !enabled)
+
+            if (verified) {
+                appendLog("[LIVE ALERTS] App support ${if (enabled) "enabled" else "disabled"} for $ZOMATO_PACKAGE")
+                _uiState.update { s ->
+                    s.copy(
+                        isBusy = false,
+                        tweaks = s.tweaks.copy(
+                            liveAlertAppSupportEnabled = !isExcludedAfter,
+                            liveAlertStatusMessage = if (enabled) {
+                                "Zomato removed from the Live Alert exclusion list."
+                            } else {
+                                "Zomato added to the Live Alert exclusion list."
+                            },
+                            liveAlertIsError = false
+                        )
+                    )
+                }
+            } else {
+                appendLog("[LIVE ALERTS] Exclusion list update failed (exit=${writeRes.exitCode}, out='${writeRes.output}')")
+                _uiState.update { s ->
+                    s.copy(
+                        isBusy = false,
+                        tweaks = s.tweaks.copy(
+                            liveAlertAppSupportEnabled = !isExcludedAfter,
+                            liveAlertStatusMessage = "Failed to update Live Alert App Support. Verify Root/Shizuku/ADB permission.",
+                            liveAlertIsError = true
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    companion object {
+        private const val ZOMATO_PACKAGE = "com.application.zomato"
     }
 
     fun setAodEnabled(enabled: Boolean, fullScreen: Boolean = _uiState.value.tweaks.aodFullScreen, allDay: Boolean = _uiState.value.tweaks.aodAllDayPanoramic) {

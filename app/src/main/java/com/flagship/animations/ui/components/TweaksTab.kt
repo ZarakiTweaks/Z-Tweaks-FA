@@ -68,11 +68,20 @@ fun TweaksTabContent(
     onToggleContourGlow: (Boolean) -> Unit,
     onToggleLiveAlertBlur: (Boolean) -> Unit,
     onRestartSystemUi: () -> Unit,
-    onApplyShelfMode: (String) -> Unit
+    onApplyShelfMode: (String) -> Unit,
+    onOpenLiveAlerts: () -> Unit = {}
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        // 1. Always-On Display (AOD) Section
+        // 0. Live Alerts Entry Card
         StackedAnimatedOption(index = 0) {
+            LiveAlertsEntryCard(
+                tweaks = tweaks,
+                onClick = onOpenLiveAlerts
+            )
+        }
+
+        // 1. Always-On Display (AOD) Section
+        StackedAnimatedOption(index = 1) {
         TweaksSectionCard(
             title = "Always-On Display (AOD)",
             icon = Icons.Default.Brightness2,
@@ -109,7 +118,7 @@ fun TweaksTabContent(
         }
 
         // 2. Animations Section (persist.sys.oplus.anim_level)
-        StackedAnimatedOption(index = 1) {
+        StackedAnimatedOption(index = 2) {
         TweaksSectionCard(
             title = "Animations (anim_level)",
             icon = Icons.Default.Animation,
@@ -195,7 +204,7 @@ fun TweaksTabContent(
         }
 
         // 3. Blurs & SystemUI Effects Section
-        StackedAnimatedOption(index = 2) {
+        StackedAnimatedOption(index = 3) {
         TweaksSectionCard(
             title = "Blurs & SystemUI Effects",
             icon = Icons.Default.BlurOn,
@@ -264,7 +273,7 @@ fun TweaksTabContent(
         }
 
         // 4. Shelf (-1 Screen) Section
-        StackedAnimatedOption(index = 3) {
+        StackedAnimatedOption(index = 4) {
         TweaksSectionCard(
             title = "Shelf",
             icon = Icons.Default.Brightness2,

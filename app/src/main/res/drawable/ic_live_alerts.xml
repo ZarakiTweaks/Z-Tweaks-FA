@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- Floating rounded notification capsule outline -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M7,6.5 L17,6.5 A5.5,5.5 0 0,1 22.5,12 A5.5,5.5 0 0,1 17,17.5 L7,17.5 A5.5,5.5 0 0,1 1.5,12 A5.5,5.5 0 0,1 7,6.5 Z"
+        android:strokeWidth="1.8"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Subtle inner notification bar lines -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="0.85"
+        android:pathData="M11.2,10.1 L17.3,10.1 A0.9,0.9 0 0,1 18.2,11 A0.9,0.9 0 0,1 17.3,11.9 L11.2,11.9 A0.9,0.9 0 0,1 10.3,11 A0.9,0.9 0 0,1 11.2,10.1 Z" />
+
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="0.45"
+        android:pathData="M11.2,13.1 L15.2,13.1 A0.75,0.75 0 0,1 15.95,13.85 A0.75,0.75 0 0,1 15.2,14.6 L11.2,14.6 A0.75,0.75 0 0,1 10.45,13.85 A0.75,0.75 0 0,1 11.2,13.1 Z" />
+
+    <!-- Outer live activity halo -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillAlpha="0.28"
+        android:pathData="M6.8,8.5 A3.5,3.5 0 1,1 6.79,8.5 Z" />
+
+    <!-- Real-time live activity indicator dot -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M6.8,10.1 A1.9,1.9 0 1,1 6.79,10.1 Z" />
+</vector>

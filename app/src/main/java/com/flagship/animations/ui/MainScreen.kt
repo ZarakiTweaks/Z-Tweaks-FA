@@ -1,7 +1,11 @@
 package com.flagship.animations.ui
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -59,6 +63,7 @@ import com.flagship.animations.adb.ConnectionMode
 import com.flagship.animations.ui.components.DockTab
 import com.flagship.animations.ui.components.HomeTabContent
 import com.flagship.animations.ui.components.LiquidFloatingDock
+import com.flagship.animations.ui.components.LiveAlertsScreen
 import com.flagship.animations.ui.components.MorphingTopBar
 import com.flagship.animations.ui.components.OptimizationSectionHeader
 import com.flagship.animations.ui.components.SettingsTabContent
@@ -79,6 +84,7 @@ fun MainScreen(viewModel: MainViewModel) {
 
     var showThemesSubTab by remember { mutableStateOf(false) }
     var showRootSubTab by remember { mutableStateOf(false) }
+    var showLiveAlertsSubTab by remember { mutableStateOf(false) }
     var showOtherStorage by remember { mutableStateOf(false) }
     var showTerminalSheet by remember { mutableStateOf(false) }
     val scrollStates = remember(tabs.size) { List(tabs.size) { ScrollState(0) } }
@@ -88,6 +94,9 @@ fun MainScreen(viewModel: MainViewModel) {
         if (tab != DockTab.SETTINGS) {
             showThemesSubTab = false
             showRootSubTab = false
+        }
+        if (tab != DockTab.TWEAKS) {
+            showLiveAlertsSubTab = false
         }
         coroutineScope.launch {
             pagerState.animateScrollToPage(
@@ -250,21 +259,43 @@ fun MainScreen(viewModel: MainViewModel) {
                         }
 
                         DockTab.TWEAKS -> {
-                            TweaksTabContent(
-                                tweaks = state.tweaks,
-                                connected = connected,
-                                isBusy = state.isBusy,
-                                onRefresh = viewModel::refreshTweaksState,
-                                onToggleAod = { viewModel.setAodEnabled(it) },
-                                onUpdateAodOptions = viewModel::updateAodOptions,
-                                onApplyAnimLevel = viewModel::applyAnimLevel,
-                                onToggleGlassBlur = viewModel::toggleGlassBlur,
-                                onToggleLiveBlur = viewModel::toggleLiveBlur,
-                                onToggleContourGlow = viewModel::toggleContourGlow,
-                                onToggleLiveAlertBlur = viewModel::toggleLiveAlertBlur,
-                                onRestartSystemUi = viewModel::restartSystemUi,
-                                onApplyShelfMode = viewModel::applyShelfMode
-                            )
+                            AnimatedContent(
+                                targetState = showLiveAlertsSubTab,
+                                transitionSpec = {
+                                    fadeIn(spring(stiffness = Spring.StiffnessMediumLow)) togetherWith
+                                        fadeOut(spring(stiffness = Spring.StiffnessMediumLow))
+                                },
+                                label = "tweaks_live_alerts_transition"
+                            ) { inLiveAlerts ->
+                                if (inLiveAlerts) {
+                                    LiveAlertsScreen(
+                                        tweaks = state.tweaks,
+                                        connected = connected,
+                                        isBusy = state.isBusy,
+                                        onBack = { showLiveAlertsSubTab = false },
+                                        onRefresh = viewModel::refreshLiveAlertsState,
+                                        onToggleLiveAlert = viewModel::setLiveAlertEnabled,
+                                        onToggleLiveAlertAppSupport = viewModel::setLiveAlertAppSupportEnabled
+                                    )
+                                } else {
+                                    TweaksTabContent(
+                                        tweaks = state.tweaks,
+                                        connected = connected,
+                                        isBusy = state.isBusy,
+                                        onRefresh = viewModel::refreshTweaksState,
+                                        onToggleAod = { viewModel.setAodEnabled(it) },
+                                        onUpdateAodOptions = viewModel::updateAodOptions,
+                                        onApplyAnimLevel = viewModel::applyAnimLevel,
+                                        onToggleGlassBlur = viewModel::toggleGlassBlur,
+                                        onToggleLiveBlur = viewModel::toggleLiveBlur,
+                                        onToggleContourGlow = viewModel::toggleContourGlow,
+                                        onToggleLiveAlertBlur = viewModel::toggleLiveAlertBlur,
+                                        onRestartSystemUi = viewModel::restartSystemUi,
+                                        onApplyShelfMode = viewModel::applyShelfMode,
+                                        onOpenLiveAlerts = { showLiveAlertsSubTab = true }
+                                    )
+                                }
+                            }
                         }
 
                         DockTab.OPTIMIZATION -> {

@@ -1,16 +1,10 @@
-# Z-Tweaks FA v4.2.2 — Release Notes
+# Z-Tweaks FA v4.3.0 — Release Notes
 
-## What's New in v4.2.2
-- **Fixed Live Dock Blur on Tweaks & Optimize (`MainScreen`, `LiquidFloatingDock`)**:
-  - Hoisted per-tab `ScrollState`s and wired draw-phase invalidation keys so the live `RenderEffect` backdrop blur updates smoothly on every vertical scroll and horizontal pager frame across all tabs.
-  - Guarded backdrop rendering until bounds are non-zero and dock coordinates are measured.
-- **Dock Gesture & Stability Fixes**:
-  - Fixed stale `selectedTab` capture inside `pointerInput` after pager swipes.
-  - Wrapped gesture loops in `try / finally` so cancelled gestures never leave the dock stuck pressed/dragging.
-  - Removed competing `animateTo` during tab switches for smoother pager-synced capsule movement.
-  - Added delta thresholds in `StackedAnimatedOption` to reduce unnecessary scroll-time state churn.
-- **Try ZBoard in Settings**:
-  - Added a **Try ZBoard** card above **App Updates** in **Settings** linking to https://github.com/ZarakiTweaks/zboard-gboard-patches.
-- **Cleanup & Version Bump**:
-  - Fallback version check in `MainViewModel` now uses `BuildConfig.VERSION_NAME`.
-  - Updated `versionCode = 422`, `versionName = "4.2.2"`.
+## What's New in v4.3.0
+- **Live Alerts Option & Dedicated Settings Screen (`LiveAlertsScreen`)**:
+  - Added a single **Live Alerts** card inside the **Tweaks** tab with a custom animated native Android Vector Drawable (`ic_live_alerts.xml`) featuring a floating notification capsule and live activity indicator.
+  - Opens a dedicated **Live Alerts** screen with smooth `AnimatedContent` transitions, **Back** & **Refresh** controls, confirmation dialogs before every write, and inline success/error feedback.
+  - **Live Alert** switch: Reads/writes `Settings.Global.seedling_bubble_switch` (`1` / `0`) with exit-code and readback verification.
+  - **Live Alert App Support** switch: Manages `com.application.zomato` in `Settings.Global.livealert_disable_seedling` — removing it on **ON** (deleting the setting only when empty), adding `com.application.zomato;` on **OFF** without duplicates, and always preserving unrelated package names.
+  - Works seamlessly through the existing **Root / Shizuku / Wireless ADB / USB OTG** shell architecture and synchronizes actual system values when opened.
+- **Version Bump**: `versionCode = 430`, `versionName = "4.3.0"`.
