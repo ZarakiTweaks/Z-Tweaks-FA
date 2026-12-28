@@ -69,7 +69,8 @@ fun TweaksTabContent(
     onToggleLiveAlertBlur: (Boolean) -> Unit,
     onRestartSystemUi: () -> Unit,
     onApplyShelfMode: (String) -> Unit,
-    onOpenLiveAlerts: () -> Unit = {}
+    onOpenLiveAlerts: () -> Unit = {},
+    onOpenSubPage: (TweaksSubPage) -> Unit = {}
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         // 0. Live Alerts Entry Card
@@ -80,264 +81,88 @@ fun TweaksTabContent(
             )
         }
 
-        // 1. Always-On Display (AOD) Section
+        // 1. Always-On Display (AOD) Entry Card
         StackedAnimatedOption(index = 1) {
-        TweaksSectionCard(
-            title = "Always-On Display (AOD)",
-            icon = Icons.Default.Brightness2,
-            iconTint = CyanAccent,
-            trailing = {
-                IconButton(onClick = onRefresh, enabled = connected && !isBusy, modifier = Modifier.size(28.dp)) {
-                    Icon(Icons.Default.Refresh, contentDescription = "Refresh AOD", tint = VioletGlow)
-                }
+            val aodStatus = if (tweaks.aodEnabled) {
+                if (tweaks.aodFullScreen) "Enabled • Full screen" else "Enabled • Partial"
+            } else {
+                "Disabled"
             }
-        ) {
-            TweaksSwitchRow(
-                title = "Master AOD",
-                subtitle = if (tweaks.aodEnabled) "Enabled (Setting_AodState=${if (tweaks.aodFullScreen) 2 else 1})" else "Disabled",
-                checked = tweaks.aodEnabled,
-                enabled = connected && !isBusy,
-                onCheckedChange = onToggleAod
+            TweakOptionEntryCard(
+                title = "Always-On Display (AOD)",
+                subtitle = "Master switch, full-screen & panoramic options.",
+                statusText = aodStatus,
+                statusActive = tweaks.aodEnabled,
+                leading = { TweakOptionIconBadge(icon = Icons.Default.Brightness2, accent = CyanAccent) },
+                onClick = { onOpenSubPage(TweaksSubPage.AOD) }
             )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
-            TweaksSwitchRow(
-                title = "Full screen AOD",
-                subtitle = "2 = Full screen • 1 = Partial screen",
-                checked = tweaks.aodFullScreen,
-                enabled = connected && !isBusy,
-                onCheckedChange = { onUpdateAodOptions(it, tweaks.aodAllDayPanoramic) }
-            )
-            TweaksSwitchRow(
-                title = "All-day panoramic",
-                subtitle = "oplus_keyguard_panoramic_aod_all_day_support",
-                checked = tweaks.aodAllDayPanoramic,
-                enabled = connected && !isBusy,
-                onCheckedChange = { onUpdateAodOptions(tweaks.aodFullScreen, it) }
-            )
-        }
         }
 
-        // 2. Animations Section (persist.sys.oplus.anim_level)
+        // 2. Animations Entry Card
         StackedAnimatedOption(index = 2) {
-        TweaksSectionCard(
-            title = "Animations (anim_level)",
-            icon = Icons.Default.Animation,
-            iconTint = VioletPrimary,
-            trailing = {
-                IconButton(onClick = onRefresh, enabled = connected && !isBusy, modifier = Modifier.size(28.dp)) {
-                    Icon(Icons.Default.Refresh, contentDescription = "Refresh anim_level", tint = VioletGlow)
-                }
-            }
-        ) {
-            val currentLabel = when (tweaks.animLevel) {
+            val animLabel = when (tweaks.animLevel) {
                 "1" -> "Level 1 · Flagship"
                 "2" -> "Level 2 · Midrange"
                 "3" -> "Level 3 · Low end"
                 "" -> "Unset / Stock"
                 else -> "Level ${tweaks.animLevel}"
             }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(VioletPrimary.copy(alpha = 0.14f))
-                    .border(1.dp, VioletPrimary.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        text = "Current Animation Level",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = VioletGlow
-                    )
-                    Text(
-                        text = currentLabel,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                Text(
-                    text = "persist.sys.oplus.anim_level",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            val levels = listOf(
-                Triple("1", "Level 1 · Flagship", "Full real-time Gaussian blur and flagship system animations."),
-                Triple("2", "Level 2 · Midrange", "Balanced transitions with lighter blur layers."),
-                Triple("3", "Level 3 · Low end", "Minimal animations and opaque surfaces without live blur.")
+            TweakOptionEntryCard(
+                title = "Animations",
+                subtitle = "Adjust system animation tier & blur physics.",
+                statusText = animLabel,
+                statusActive = tweaks.animLevel == "1",
+                leading = { TweakOptionIconBadge(icon = Icons.Default.Animation, accent = VioletPrimary) },
+                onClick = { onOpenSubPage(TweaksSubPage.ANIMATIONS) }
             )
-            levels.forEach { (value, title, summary) ->
-                val selected = tweaks.animLevel == value
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(
-                            if (selected) VioletPrimary.copy(alpha = 0.16f)
-                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
-                        )
-                        .border(
-                            width = 1.dp,
-                            color = if (selected) VioletPrimary else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
-                            shape = RoundedCornerShape(12.dp)
-                        )
-                        .clickable(enabled = connected && !isBusy) { onApplyAnimLevel(value) }
-                        .padding(12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                        Text(summary, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    if (selected) {
-                        Spacer(Modifier.width(8.dp))
-                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = EmeraldOk, modifier = Modifier.size(18.dp))
-                    }
-                }
-            }
-        }
         }
 
-        // 3. Blurs & SystemUI Effects Section
+        // 3. Blurs & SystemUI Effects Entry Card
         StackedAnimatedOption(index = 3) {
-        TweaksSectionCard(
-            title = "Blurs & SystemUI Effects",
-            icon = Icons.Default.BlurOn,
-            iconTint = EmeraldOk
-        ) {
-            TweaksSwitchRow(
-                title = "Control center glass blur",
-                subtitle = "debug.systemui.gaussblur_level (ColorOS 17+)",
-                checked = tweaks.glassBlurEnabled,
-                enabled = connected && !isBusy,
-                onCheckedChange = onToggleGlassBlur
-            )
-            TweaksSwitchRow(
-                title = "Live blur in control center",
-                subtitle = "system_material_blur_enable + animationBlurrySwitch",
-                checked = tweaks.liveBlurEnabled,
-                enabled = connected && !isBusy,
-                onCheckedChange = onToggleLiveBlur
-            )
-            TweaksSwitchRow(
-                title = "Contour glow",
-                subtitle = "system_material_stroke_enable",
-                checked = tweaks.contourGlowEnabled,
-                enabled = connected && !isBusy,
-                onCheckedChange = onToggleContourGlow
-            )
-            TweaksSwitchRow(
-                title = "Live alert blur",
-                subtitle = "debug.systemui.anim_level",
-                checked = tweaks.liveAlertBlurEnabled,
-                enabled = connected && !isBusy,
-                onCheckedChange = onToggleLiveAlertBlur
-            )
-
-            AnimatedVisibility(visible = tweaks.pendingSystemUiRestart) {
-                Text(
-                    text = "SystemUI restart recommended for blur/prop changes to take effect.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = AmberWarn
-                )
-            }
-
-            if (tweaks.pendingSystemUiRestart) {
-                Button(
-                    onClick = onRestartSystemUi,
-                    enabled = connected && !isBusy,
-                    colors = ButtonDefaults.buttonColors(containerColor = AmberWarn, contentColor = MaterialTheme.colorScheme.background),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Default.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Restart SystemUI (Pending Changes)", fontWeight = FontWeight.Bold)
-                }
+            val enabledBlurs = listOf(
+                tweaks.glassBlurEnabled,
+                tweaks.liveBlurEnabled,
+                tweaks.contourGlowEnabled,
+                tweaks.liveAlertBlurEnabled
+            ).count { it }
+            val blurStatus = if (tweaks.pendingSystemUiRestart) {
+                "$enabledBlurs/4 active • Restart SystemUI"
             } else {
-                FilledTonalButton(
-                    onClick = onRestartSystemUi,
-                    enabled = connected && !isBusy,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(Icons.Default.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Restart SystemUI")
-                }
+                "$enabledBlurs/4 effects active"
             }
-        }
+            TweakOptionEntryCard(
+                title = "Blurs & SystemUI Effects",
+                subtitle = "Glass blur, live blur, contour glow & restart.",
+                statusText = blurStatus,
+                statusActive = enabledBlurs > 0,
+                leading = { TweakOptionIconBadge(icon = Icons.Default.BlurOn, accent = EmeraldOk) },
+                onClick = { onOpenSubPage(TweaksSubPage.BLURS) }
+            )
         }
 
-        // 4. Shelf (-1 Screen) Section
+        // 4. Shelf (-1 Screen) Entry Card
         StackedAnimatedOption(index = 4) {
-        TweaksSectionCard(
-            title = "Shelf",
-            icon = Icons.Default.Brightness2,
-            iconTint = CyanAccent,
-            leading = { ShelfLogo() },
-            trailing = {
-                IconButton(onClick = onRefresh, enabled = connected && !isBusy, modifier = Modifier.size(28.dp)) {
-                    Icon(Icons.Default.Refresh, contentDescription = "Refresh Shelf", tint = VioletGlow)
-                }
-            }
-        ) {
             val shelfLabel = when (tweaks.assistantScreenType) {
-                "1" -> "Shelf (enabled)"
+                "1" -> "OnePlus Shelf enabled"
                 "0" -> "Disabled (No -1 screen)"
                 "2" -> "Google Discover (default)"
                 else -> "Unknown / Unset"
             }
-            Text(
-                text = "Current: $shelfLabel • Reboot may be required for launcher changes to apply.",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            TweakOptionEntryCard(
+                title = "Shelf",
+                subtitle = "Switch between Shelf, Discover, or Off.",
+                statusText = shelfLabel,
+                statusActive = tweaks.assistantScreenType == "1",
+                leading = { ShelfLogo() },
+                onClick = { onOpenSubPage(TweaksSubPage.SHELF) }
             )
-            listOf(
-                Triple("1", "OnePlus Shelf", "Replaces Google Discover with Shelf (type=1, left_enable=1)."),
-                Triple("0", "Off (Disable Discover)", "Removes left-swipe screen completely (type=0, left_enable=0)."),
-                Triple("2", "Google Discover", "Restores default Google Discover feed (type=2, left_enable=1).")
-            ).forEachIndexed { idx, (mode, title, desc) ->
-                val selected = tweaks.assistantScreenType == mode
-                StackedAnimatedOption(index = idx + 4) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(
-                            if (selected) VioletPrimary.copy(alpha = 0.16f)
-                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                        )
-                        .border(
-                            1.dp,
-                            if (selected) VioletPrimary else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f),
-                            RoundedCornerShape(12.dp)
-                        )
-                        .clickable(enabled = connected && !isBusy) { onApplyShelfMode(mode) }
-                        .padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                        Text(desc, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    if (selected) {
-                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = EmeraldOk, modifier = Modifier.size(18.dp))
-                    }
-                }
-                }
-            }
-        }
         }
     }
 }
 
 /** Folder-inspired Shelf mark based on the supplied reference image. */
 @Composable
-private fun ShelfLogo(modifier: Modifier = Modifier) {
+fun ShelfLogo(modifier: Modifier = Modifier) {
     Canvas(
         modifier = modifier
             .size(36.dp)

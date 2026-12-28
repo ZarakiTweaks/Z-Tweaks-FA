@@ -60,10 +60,16 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.flagship.animations.adb.ConnectionMode
+import com.flagship.animations.ui.components.AnimationsSettingsScreen
+import com.flagship.animations.ui.components.AodSettingsScreen
+import com.flagship.animations.ui.components.BlursSettingsScreen
 import com.flagship.animations.ui.components.DockTab
 import com.flagship.animations.ui.components.HomeTabContent
 import com.flagship.animations.ui.components.LiquidFloatingDock
 import com.flagship.animations.ui.components.LiveAlertsScreen
+import com.flagship.animations.ui.components.ShelfLogo
+import com.flagship.animations.ui.components.ShelfSettingsScreen
+import com.flagship.animations.ui.components.TweaksSubPage
 import com.flagship.animations.ui.components.MorphingTopBar
 import com.flagship.animations.ui.components.OptimizationSectionHeader
 import com.flagship.animations.ui.components.SettingsTabContent
@@ -84,7 +90,7 @@ fun MainScreen(viewModel: MainViewModel) {
 
     var showThemesSubTab by remember { mutableStateOf(false) }
     var showRootSubTab by remember { mutableStateOf(false) }
-    var showLiveAlertsSubTab by remember { mutableStateOf(false) }
+    var activeTweaksSubPage by remember { mutableStateOf(TweaksSubPage.MAIN) }
     var showOtherStorage by remember { mutableStateOf(false) }
     var showTerminalSheet by remember { mutableStateOf(false) }
     val scrollStates = remember(tabs.size) { List(tabs.size) { ScrollState(0) } }
@@ -96,7 +102,7 @@ fun MainScreen(viewModel: MainViewModel) {
             showRootSubTab = false
         }
         if (tab != DockTab.TWEAKS) {
-            showLiveAlertsSubTab = false
+            activeTweaksSubPage = TweaksSubPage.MAIN
         }
         coroutineScope.launch {
             pagerState.animateScrollToPage(
@@ -260,40 +266,95 @@ fun MainScreen(viewModel: MainViewModel) {
 
                         DockTab.TWEAKS -> {
                             AnimatedContent(
-                                targetState = showLiveAlertsSubTab,
+                                targetState = activeTweaksSubPage,
                                 transitionSpec = {
                                     fadeIn(spring(stiffness = Spring.StiffnessMediumLow)) togetherWith
                                         fadeOut(spring(stiffness = Spring.StiffnessMediumLow))
                                 },
-                                label = "tweaks_live_alerts_transition"
-                            ) { inLiveAlerts ->
-                                if (inLiveAlerts) {
-                                    LiveAlertsScreen(
-                                        tweaks = state.tweaks,
-                                        connected = connected,
-                                        isBusy = state.isBusy,
-                                        onBack = { showLiveAlertsSubTab = false },
-                                        onRefresh = viewModel::refreshLiveAlertsState,
-                                        onToggleLiveAlert = viewModel::setLiveAlertEnabled,
-                                        onToggleLiveAlertAppSupport = viewModel::setLiveAlertAppSupportEnabled
-                                    )
-                                } else {
-                                    TweaksTabContent(
-                                        tweaks = state.tweaks,
-                                        connected = connected,
-                                        isBusy = state.isBusy,
-                                        onRefresh = viewModel::refreshTweaksState,
-                                        onToggleAod = { viewModel.setAodEnabled(it) },
-                                        onUpdateAodOptions = viewModel::updateAodOptions,
-                                        onApplyAnimLevel = viewModel::applyAnimLevel,
-                                        onToggleGlassBlur = viewModel::toggleGlassBlur,
-                                        onToggleLiveBlur = viewModel::toggleLiveBlur,
-                                        onToggleContourGlow = viewModel::toggleContourGlow,
-                                        onToggleLiveAlertBlur = viewModel::toggleLiveAlertBlur,
-                                        onRestartSystemUi = viewModel::restartSystemUi,
-                                        onApplyShelfMode = viewModel::applyShelfMode,
-                                        onOpenLiveAlerts = { showLiveAlertsSubTab = true }
-                                    )
+                                label = "tweaks_subpage_transition"
+                            ) { subPage ->
+                                when (subPage) {
+                                    TweaksSubPage.LIVE_ALERTS -> {
+                                        LiveAlertsScreen(
+                                            tweaks = state.tweaks,
+                                            connected = connected,
+                                            isBusy = state.isBusy,
+                                            onBack = { activeTweaksSubPage = TweaksSubPage.MAIN },
+                                            onRefresh = viewModel::refreshLiveAlertsState,
+                                            onToggleLiveAlert = viewModel::setLiveAlertEnabled,
+                                            onToggleLiveAlertAppSupport = viewModel::setLiveAlertAppSupportEnabled
+                                        )
+                                    }
+
+                                    TweaksSubPage.AOD -> {
+                                        AodSettingsScreen(
+                                            tweaks = state.tweaks,
+                                            connected = connected,
+                                            isBusy = state.isBusy,
+                                            onBack = { activeTweaksSubPage = TweaksSubPage.MAIN },
+                                            onRefresh = viewModel::refreshTweaksState,
+                                            onToggleAod = { viewModel.setAodEnabled(it) },
+                                            onUpdateAodOptions = viewModel::updateAodOptions
+                                        )
+                                    }
+
+                                    TweaksSubPage.ANIMATIONS -> {
+                                        AnimationsSettingsScreen(
+                                            tweaks = state.tweaks,
+                                            connected = connected,
+                                            isBusy = state.isBusy,
+                                            onBack = { activeTweaksSubPage = TweaksSubPage.MAIN },
+                                            onRefresh = viewModel::refreshTweaksState,
+                                            onApplyAnimLevel = viewModel::applyAnimLevel
+                                        )
+                                    }
+
+                                    TweaksSubPage.BLURS -> {
+                                        BlursSettingsScreen(
+                                            tweaks = state.tweaks,
+                                            connected = connected,
+                                            isBusy = state.isBusy,
+                                            onBack = { activeTweaksSubPage = TweaksSubPage.MAIN },
+                                            onRefresh = viewModel::refreshTweaksState,
+                                            onToggleGlassBlur = viewModel::toggleGlassBlur,
+                                            onToggleLiveBlur = viewModel::toggleLiveBlur,
+                                            onToggleContourGlow = viewModel::toggleContourGlow,
+                                            onToggleLiveAlertBlur = viewModel::toggleLiveAlertBlur,
+                                            onRestartSystemUi = viewModel::restartSystemUi
+                                        )
+                                    }
+
+                                    TweaksSubPage.SHELF -> {
+                                        ShelfSettingsScreen(
+                                            tweaks = state.tweaks,
+                                            connected = connected,
+                                            isBusy = state.isBusy,
+                                            onBack = { activeTweaksSubPage = TweaksSubPage.MAIN },
+                                            onRefresh = viewModel::refreshTweaksState,
+                                            onApplyShelfMode = viewModel::applyShelfMode,
+                                            logo = { ShelfLogo(modifier = Modifier.size(54.dp)) }
+                                        )
+                                    }
+
+                                    TweaksSubPage.MAIN -> {
+                                        TweaksTabContent(
+                                            tweaks = state.tweaks,
+                                            connected = connected,
+                                            isBusy = state.isBusy,
+                                            onRefresh = viewModel::refreshTweaksState,
+                                            onToggleAod = { viewModel.setAodEnabled(it) },
+                                            onUpdateAodOptions = viewModel::updateAodOptions,
+                                            onApplyAnimLevel = viewModel::applyAnimLevel,
+                                            onToggleGlassBlur = viewModel::toggleGlassBlur,
+                                            onToggleLiveBlur = viewModel::toggleLiveBlur,
+                                            onToggleContourGlow = viewModel::toggleContourGlow,
+                                            onToggleLiveAlertBlur = viewModel::toggleLiveAlertBlur,
+                                            onRestartSystemUi = viewModel::restartSystemUi,
+                                            onApplyShelfMode = viewModel::applyShelfMode,
+                                            onOpenLiveAlerts = { activeTweaksSubPage = TweaksSubPage.LIVE_ALERTS },
+                                            onOpenSubPage = { activeTweaksSubPage = it }
+                                        )
+                                    }
                                 }
                             }
                         }
