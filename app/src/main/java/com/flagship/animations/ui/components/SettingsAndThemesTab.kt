@@ -26,11 +26,22 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Dock
 import androidx.compose.material.icons.filled.Forum
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Switch
+import com.flagship.animations.BuildConfig
+import com.flagship.animations.core.DockConfig
+import com.flagship.animations.core.NativeCore
+import com.flagship.animations.ui.theme.LocalIsDarkTheme
+import com.flagship.animations.ui.theme.ThemeMode
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -42,6 +53,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,7 +73,7 @@ import com.flagship.animations.ui.theme.CyanAccent
 import com.flagship.animations.ui.theme.EmeraldOk
 import com.flagship.animations.ui.theme.RoseError
 
-private enum class SettingsSubPage { MAIN, THEMES, ROOT }
+private enum class SettingsSubPage { MAIN, THEMES, DOCK_CUSTOM, ROOT }
 
 @Composable
 fun SettingsTabContent(
@@ -68,6 +83,10 @@ fun SettingsTabContent(
     onToggleRootSubTab: (Boolean) -> Unit,
     selectedTheme: AppThemeId,
     onSelectTheme: (AppThemeId) -> Unit,
+    themeMode: ThemeMode = ThemeMode.DARK,
+    onSelectThemeMode: (ThemeMode) -> Unit = {},
+    dockConfig: DockConfig = DockConfig(),
+    onApplyDockConfig: (DockConfig) -> Unit = {},
     connectionMode: ConnectionMode,
     rootStatus: RootStatus,
     isBusy: Boolean,
@@ -93,8 +112,12 @@ fun SettingsTabContent(
     updateCheckStatus: String = "Tap to check GitHub releases",
     onCheckForUpdates: () -> Unit = {}
 ) {
+    var showDockCustom by remember(showThemesSubTab) {
+        mutableStateOf(false)
+    }
     val activeSubPage = when {
         showRootSubTab -> SettingsSubPage.ROOT
+        showThemesSubTab && showDockCustom -> SettingsSubPage.DOCK_CUSTOM
         showThemesSubTab -> SettingsSubPage.THEMES
         else -> SettingsSubPage.MAIN
     }
@@ -110,8 +133,18 @@ fun SettingsTabContent(
             SettingsSubPage.THEMES -> {
                 ThemesSubTab(
                     selectedTheme = selectedTheme,
+                    themeMode = themeMode,
                     onSelectTheme = onSelectTheme,
+                    onSelectThemeMode = onSelectThemeMode,
+                    onOpenDockCustomization = { showDockCustom = true },
                     onBack = { onToggleThemesSubTab(false) }
+                )
+            }
+            SettingsSubPage.DOCK_CUSTOM -> {
+                AppDockCustomizationScreen(
+                    currentConfig = dockConfig,
+                    onApply = onApplyDockConfig,
+                    onBack = { showDockCustom = false }
                 )
             }
             SettingsSubPage.ROOT -> {
@@ -431,6 +464,45 @@ fun SettingsTabContent(
                         }
                     }
                 }
+
+                // About Card
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), RoundedCornerShape(20.dp))
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = "About Z-Tweaks FA",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        Text(
+                            text = "Version ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            text = "Rust core: ${if (NativeCore.isLoaded) "Active (${NativeCore.loadedAbi})" else "Kotlin fallback"} • v${NativeCore.coreVersion}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = "Package: ${BuildConfig.APPLICATION_ID}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             }
         }
         }
@@ -604,9 +676,13 @@ private fun RootSubTab(
 @Composable
 private fun ThemesSubTab(
     selectedTheme: AppThemeId,
+    themeMode: ThemeMode,
     onSelectTheme: (AppThemeId) -> Unit,
+    onSelectThemeMode: (ThemeMode) -> Unit,
+    onOpenDockCustomization: () -> Unit,
     onBack: () -> Unit
 ) {
+    val isDark = LocalIsDarkTheme.current
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -623,15 +699,120 @@ private fun ThemesSubTab(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Select a theme for Z-Tweaks FA",
+                    text = "Theme mode, color palette & App Dock customization",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
 
+        // Theme Mode Selector + Quick Toggle
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            shape = RoundedCornerShape(18.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), RoundedCornerShape(18.dp))
+        ) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            if (isDark) Icons.Default.DarkMode else Icons.Default.LightMode,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Column {
+                            Text("Dark Mode", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "Mode: ${themeMode.displayName}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Switch(
+                        checked = isDark,
+                        onCheckedChange = { wantDark ->
+                            onSelectThemeMode(if (wantDark) ThemeMode.DARK else ThemeMode.LIGHT)
+                        }
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ThemeMode.entries.forEach { mode ->
+                        FilterChip(
+                            selected = themeMode == mode,
+                            onClick = { onSelectThemeMode(mode) },
+                            label = {
+                                Text(
+                                    when (mode) {
+                                        ThemeMode.SYSTEM -> "System"
+                                        ThemeMode.LIGHT -> "Light"
+                                        ThemeMode.DARK -> "Dark"
+                                    }
+                                )
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
+        // App Dock Customization Entry Card
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            shape = RoundedCornerShape(18.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
+                .clickable { onOpenDockCustomization() }
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.Dock, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text("App Dock Customization", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text(
+                            "Blur, transparency, corner radius & edge glow",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Icon(Icons.Default.ChevronRight, contentDescription = "Customize App Dock", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+
+        Text(
+            "Accent Palette",
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
         AppThemeId.entries.forEach { theme ->
             val isSelected = theme == selectedTheme
+            val swatchBg = if (isDark) theme.previewBg else theme.previewLightBg
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 shape = RoundedCornerShape(18.dp),
@@ -656,7 +837,7 @@ private fun ThemesSubTab(
                             modifier = Modifier
                                 .size(38.dp)
                                 .clip(CircleShape)
-                                .background(theme.previewBg)
+                                .background(swatchBg)
                                 .border(2.dp, theme.previewPrimary, CircleShape),
                             contentAlignment = Alignment.Center
                         ) {

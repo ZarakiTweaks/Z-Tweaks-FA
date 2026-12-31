@@ -1,0 +1,16 @@
+[package]
+name = "ztweaks_core"
+version = "4.5.1"
+edition = "2021"
+description = "Shared core logic for Z-Tweaks FA v4.5.1 (debloater rules, backup metadata, freezer state machine, theme & dock validation)"
+
+[lib]
+name = "ztweaks_core"
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "unwind"
+strip = "symbols"

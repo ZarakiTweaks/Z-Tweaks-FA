@@ -163,8 +163,8 @@ fun HomeTabContent(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
-            .background(Color(0xFF111318))
-            .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(24.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f), RoundedCornerShape(24.dp))
             .padding(18.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -260,7 +260,7 @@ fun HomeTabContent(
                 .weight(1f)
                 .clip(RoundedCornerShape(22.dp))
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.78f))
-                .border(1.dp, Color.White.copy(alpha = 0.09f), RoundedCornerShape(22.dp))
+                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f), RoundedCornerShape(22.dp))
                 .padding(14.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -311,7 +311,7 @@ fun HomeTabContent(
                 .weight(1f)
                 .clip(RoundedCornerShape(22.dp))
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.78f))
-                .border(1.dp, Color.White.copy(alpha = 0.09f), RoundedCornerShape(22.dp))
+                .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f), RoundedCornerShape(22.dp))
                 .padding(14.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -369,8 +369,8 @@ fun HomeTabContent(
             .background(
                 Brush.linearGradient(
                     colors = listOf(
-                        Color(0xFF141720),
-                        Color(0xFF101218)
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f),
+                        MaterialTheme.colorScheme.surface
                     )
                 )
             )
@@ -378,8 +378,8 @@ fun HomeTabContent(
                 width = 1.dp,
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        if (isRefreshingTelemetry) primary.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.14f),
-                        Color.White.copy(alpha = 0.05f)
+                        if (isRefreshingTelemetry) primary.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.7f),
+                        MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
                     )
                 ),
                 shape = RoundedCornerShape(20.dp)
@@ -570,10 +570,10 @@ private fun HomeDeviceControlCard(
         modifier = modifier
             .heightIn(min = 68.dp)
             .clip(RoundedCornerShape(20.dp))
-            .background(Color(0xFF111318))
+            .background(MaterialTheme.colorScheme.surface)
             .border(
                 width = 1.dp,
-                color = if (enabled) accent.copy(alpha = 0.28f) else Color.White.copy(alpha = 0.08f),
+                color = if (enabled) accent.copy(alpha = 0.28f) else MaterialTheme.colorScheme.outline.copy(alpha = 0.45f),
                 shape = RoundedCornerShape(20.dp)
             )
             .clickable(enabled = enabled, onClick = onClick)
@@ -644,8 +644,8 @@ private fun TelemetryProgressCard(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(22.dp))
-            .background(Color(0xFF111318))
-            .border(1.dp, Color.White.copy(alpha = 0.09f), RoundedCornerShape(22.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f), RoundedCornerShape(22.dp))
             .padding(14.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -687,7 +687,7 @@ private fun TelemetryProgressCard(
                     .fillMaxWidth()
                     .height(6.dp)
                     .clip(RoundedCornerShape(50))
-                    .background(Color.White.copy(alpha = 0.10f))
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
             ) {
                 Box(
                     modifier = Modifier

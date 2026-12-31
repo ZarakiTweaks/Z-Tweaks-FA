@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,7 +30,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -64,7 +67,9 @@ import com.flagship.animations.adb.ConnectionMode
 import com.flagship.animations.ui.components.AnimationsSettingsScreen
 import com.flagship.animations.ui.components.AodSettingsScreen
 import com.flagship.animations.ui.components.BlursSettingsScreen
+import com.flagship.animations.ui.components.DebloaterScreen
 import com.flagship.animations.ui.components.DockTab
+import com.flagship.animations.ui.components.FreezerScreen
 import com.flagship.animations.ui.components.HomeTabContent
 import com.flagship.animations.ui.components.LiquidFloatingDock
 import com.flagship.animations.ui.components.LiveAlertsScreen
@@ -92,6 +97,7 @@ fun MainScreen(viewModel: MainViewModel) {
     var showThemesSubTab by remember { mutableStateOf(false) }
     var showRootSubTab by remember { mutableStateOf(false) }
     var activeTweaksSubPage by remember { mutableStateOf(TweaksSubPage.MAIN) }
+    var activeOptimizeSubPage by remember { mutableStateOf("MAIN") }
     var showOtherStorage by remember { mutableStateOf(false) }
     var showTerminalSheet by remember { mutableStateOf(false) }
     val scrollStates = remember(tabs.size) { List(tabs.size) { ScrollState(0) } }
@@ -104,6 +110,9 @@ fun MainScreen(viewModel: MainViewModel) {
         }
         if (tab != DockTab.TWEAKS) {
             activeTweaksSubPage = TweaksSubPage.MAIN
+        }
+        if (tab != DockTab.OPTIMIZATION) {
+            activeOptimizeSubPage = "MAIN"
         }
         coroutineScope.launch {
             pagerState.animateScrollToPage(
@@ -121,6 +130,7 @@ fun MainScreen(viewModel: MainViewModel) {
         state.showUpdateDialog ||
         (pagerState.currentPage == DockTab.SETTINGS.ordinal && (showThemesSubTab || showRootSubTab)) ||
         (pagerState.currentPage == DockTab.TWEAKS.ordinal && activeTweaksSubPage != TweaksSubPage.MAIN) ||
+        (pagerState.currentPage == DockTab.OPTIMIZATION.ordinal && activeOptimizeSubPage != "MAIN") ||
         pagerState.currentPage != DockTab.HOME.ordinal
 
     BackHandler(enabled = hasBackDestination) {
@@ -134,6 +144,9 @@ fun MainScreen(viewModel: MainViewModel) {
             }
             pagerState.currentPage == DockTab.TWEAKS.ordinal && activeTweaksSubPage != TweaksSubPage.MAIN -> {
                 activeTweaksSubPage = TweaksSubPage.MAIN
+            }
+            pagerState.currentPage == DockTab.OPTIMIZATION.ordinal && activeOptimizeSubPage != "MAIN" -> {
+                activeOptimizeSubPage = "MAIN"
             }
             pagerState.currentPage != DockTab.HOME.ordinal -> {
                 scrollToTab(DockTab.HOME)
@@ -388,25 +401,126 @@ fun MainScreen(viewModel: MainViewModel) {
                         }
 
                         DockTab.OPTIMIZATION -> {
-                            StackedAnimatedOption(index = 0) {
-                                OptimizationSectionHeader()
-                            }
-                            viewModel.getTweaks().forEachIndexed { idx, tweak ->
-                                StackedAnimatedOption(index = idx + 1) {
-                                    TweakFeatureCard(
-                                        tweak = tweak,
-                                        isInjected = tweak.id in state.injectedTweakIds,
-                                        connected = connected,
-                                        isBusy = state.isBusy,
-                                        isQualcommDevice = state.isQualcommDevice,
-                                        detectedSocLabel = state.detectedSocLabel,
-                                        debloaterSummary = state.debloaterSummary,
-                                        compileMode = state.compileMode,
-                                        compileProgress = state.compileProgress,
-                                        onCompileModeChange = viewModel::setCompileMode,
-                                        onToggle = { enable -> viewModel.toggleProfile(tweak, enable) },
-                                        onStartCompile = { mode -> viewModel.startCompilation(mode) }
-                                    )
+                            AnimatedContent(
+                                targetState = activeOptimizeSubPage,
+                                transitionSpec = {
+                                    fadeIn(spring(stiffness = Spring.StiffnessMediumLow)) togetherWith
+                                        fadeOut(spring(stiffness = Spring.StiffnessMediumLow))
+                                },
+                                label = "optimize_subpage_transition"
+                            ) { optPage ->
+                                when (optPage) {
+                                    "DEBLOATER" -> {
+                                        DebloaterScreen(
+                                            connected = connected,
+                                            shellExecutor = viewModel::execShellSync,
+                                            onBack = { activeOptimizeSubPage = "MAIN" }
+                                        )
+                                    }
+                                    "FREEZER" -> {
+                                        FreezerScreen(
+                                            controller = viewModel.freezerController,
+                                            connected = connected,
+                                            onBack = { activeOptimizeSubPage = "MAIN" }
+                                        )
+                                    }
+                                    else -> {
+                                        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                            StackedAnimatedOption(index = 0) {
+                                                OptimizationSectionHeader()
+                                            }
+                                            // Custom App Debloater Entry Card (with APK Backup & Restore)
+                                            StackedAnimatedOption(index = 1) {
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .clip(RoundedCornerShape(18.dp))
+                                                        .background(MaterialTheme.colorScheme.surface)
+                                                        .border(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
+                                                        .clickable { activeOptimizeSubPage = "DEBLOATER" }
+                                                        .padding(16.dp),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .size(40.dp)
+                                                                .clip(RoundedCornerShape(12.dp))
+                                                                .background(MaterialTheme.colorScheme.error.copy(alpha = 0.14f)),
+                                                            contentAlignment = Alignment.Center
+                                                        ) {
+                                                            Icon(Icons.Default.DeleteSweep, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                                                        }
+                                                        Spacer(Modifier.width(12.dp))
+                                                        Column {
+                                                            Text("Custom App Debloater", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                                            Text(
+                                                                "Select apps, verify APK backups & restore anytime",
+                                                                style = MaterialTheme.typography.labelSmall,
+                                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                            )
+                                                        }
+                                                    }
+                                                    Icon(Icons.Default.ChevronRight, contentDescription = "Open Custom App Debloater", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                }
+                                            }
+                                            // Separate Background Freezer Entry Card
+                                            StackedAnimatedOption(index = 2) {
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .clip(RoundedCornerShape(18.dp))
+                                                        .background(MaterialTheme.colorScheme.surface)
+                                                        .border(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
+                                                        .clickable { activeOptimizeSubPage = "FREEZER" }
+                                                        .padding(16.dp),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                                        Box(
+                                                            modifier = Modifier
+                                                                .size(40.dp)
+                                                                .clip(RoundedCornerShape(12.dp))
+                                                                .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.14f)),
+                                                            contentAlignment = Alignment.Center
+                                                        ) {
+                                                            Icon(Icons.Default.AcUnit, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                                                        }
+                                                        Spacer(Modifier.width(12.dp))
+                                                        Column {
+                                                            Text("Background Freezer", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                                            Text(
+                                                                "Freeze selected apps after screen lock with delay",
+                                                                style = MaterialTheme.typography.labelSmall,
+                                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                            )
+                                                        }
+                                                    }
+                                                    Icon(Icons.Default.ChevronRight, contentDescription = "Open Background Freezer", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                }
+                                            }
+                                            viewModel.getTweaks().forEachIndexed { idx, tweak ->
+                                                StackedAnimatedOption(index = idx + 3) {
+                                                    TweakFeatureCard(
+                                                        tweak = tweak,
+                                                        isInjected = tweak.id in state.injectedTweakIds,
+                                                        connected = connected,
+                                                        isBusy = state.isBusy,
+                                                        isQualcommDevice = state.isQualcommDevice,
+                                                        detectedSocLabel = state.detectedSocLabel,
+                                                        debloaterSummary = state.debloaterSummary,
+                                                        compileMode = state.compileMode,
+                                                        compileProgress = state.compileProgress,
+                                                        onCompileModeChange = viewModel::setCompileMode,
+                                                        onToggle = { enable -> viewModel.toggleProfile(tweak, enable) },
+                                                        onStartCompile = { mode -> viewModel.startCompilation(mode) }
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -425,6 +539,10 @@ fun MainScreen(viewModel: MainViewModel) {
                                 },
                                 selectedTheme = state.selectedTheme,
                                 onSelectTheme = viewModel::selectTheme,
+                                themeMode = state.themeMode,
+                                onSelectThemeMode = viewModel::selectThemeMode,
+                                dockConfig = state.dockConfig,
+                                onApplyDockConfig = viewModel::updateDockConfig,
                                 connectionMode = state.connectionMode,
                                 rootStatus = state.rootStatus,
                                 isBusy = state.isBusy,
@@ -471,7 +589,8 @@ fun MainScreen(viewModel: MainViewModel) {
                     val scroll = scrollStates[page].value
                     val offsetBits = (pagerState.currentPageOffsetFraction * 1000f).toInt()
                     (page * 1_000_003) xor (scroll * 31) xor offsetBits
-                }
+                },
+                dockConfig = state.dockConfig
             )
         }
     }
@@ -520,21 +639,80 @@ fun MainScreen(viewModel: MainViewModel) {
 
     val updateInfo = state.updateInfo
     if (state.showUpdateDialog && updateInfo != null) {
+        val rawNotes = updateInfo.releaseNotes.ifBlank {
+            "A new version (v${updateInfo.latestVersion}) is available on GitHub."
+        }
         AlertDialog(
             onDismissRequest = viewModel::dismissUpdateDialog,
             title = {
-                Text(
-                    text = "Update Available (${updateInfo.title})",
-                    fontWeight = FontWeight.Bold
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = "Update Available",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "${updateInfo.title} (v${updateInfo.latestVersion})",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             },
             text = {
-                Text(
-                    text = updateInfo.releaseNotes.ifBlank {
-                        "A new version (v${updateInfo.latestVersion}) is available on GitHub."
-                    },
-                    style = MaterialTheme.typography.bodySmall
-                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 320.dp)
+                        .verticalScroll(rememberScrollState())
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    rawNotes.lines().forEach { line ->
+                        val trimmed = line.trim()
+                        when {
+                            trimmed.isEmpty() || trimmed == "---" -> Spacer(Modifier.height(2.dp))
+                            trimmed.startsWith("#") -> {
+                                val heading = trimmed.trimStart('#', ' ')
+                                    .replace("**", "")
+                                    .replace("`", "")
+                                Text(
+                                    text = heading,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            trimmed.startsWith("- ") || trimmed.startsWith("* ") -> {
+                                val itemText = trimmed.drop(2)
+                                    .replace("**", "")
+                                    .replace("`", "")
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(
+                                        text = "•",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = itemText,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+                            else -> {
+                                Text(
+                                    text = trimmed.replace("**", "").replace("`", ""),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+                }
             },
             confirmButton = {
                 Button(onClick = viewModel::openUpdateDownload) {

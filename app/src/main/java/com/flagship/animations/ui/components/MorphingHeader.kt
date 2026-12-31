@@ -80,17 +80,29 @@ fun MorphingTopBar(
     onStatusPillClick: () -> Unit
 ) {
     val transition = updateTransition(targetState = connectionMode, label = "conn_mode")
+    val isDark = com.flagship.animations.ui.theme.LocalIsDarkTheme.current
     val pillColor by transition.animateColor(
         transitionSpec = { spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow) },
         label = "pill_color"
     ) { mode ->
-        when (mode) {
-            ConnectionMode.NONE -> Color(0xFF232638)
-            ConnectionMode.WIRELESS -> Color(0xFF14352B)
-            ConnectionMode.USB_OTG -> Color(0xFF152C3D)
-            ConnectionMode.TCP_LOCAL -> Color(0xFF2A1E47)
-            ConnectionMode.SHIZUKU -> Color(0xFF1A2A4A)
-            ConnectionMode.ROOT -> Color(0xFF10382B)
+        if (isDark) {
+            when (mode) {
+                ConnectionMode.NONE -> Color(0xFF232638)
+                ConnectionMode.WIRELESS -> Color(0xFF14352B)
+                ConnectionMode.USB_OTG -> Color(0xFF152C3D)
+                ConnectionMode.TCP_LOCAL -> Color(0xFF2A1E47)
+                ConnectionMode.SHIZUKU -> Color(0xFF1A2A4A)
+                ConnectionMode.ROOT -> Color(0xFF10382B)
+            }
+        } else {
+            when (mode) {
+                ConnectionMode.NONE -> Color(0xFFFFF3CD)
+                ConnectionMode.WIRELESS -> Color(0xFFD1FAE5)
+                ConnectionMode.USB_OTG -> Color(0xFFE0F2FE)
+                ConnectionMode.TCP_LOCAL -> Color(0xFFEDE9FE)
+                ConnectionMode.SHIZUKU -> Color(0xFFDBEAFE)
+                ConnectionMode.ROOT -> Color(0xFFD1FAE5)
+            }
         }
     }
     val dotColor by transition.animateColor(

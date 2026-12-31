@@ -2,21 +2,43 @@
 
 # Z-Tweaks FA
 
-**Modern OxygenOS / ColorOS System Tweaks, Live Telemetry & Performance Toolkit**
+**Next-Gen OxygenOS / ColorOS System Optimizer, Rust Core, Custom Debloater, Background Freezer & Live Telemetry**
 
 [![Latest Release](https://img.shields.io/github/v/release/ZarakiTweaks/Z-Tweaks-FA?style=flat-square&color=8B5CF6)](https://github.com/ZarakiTweaks/Z-Tweaks-FA/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/ZarakiTweaks/Z-Tweaks-FA/total?style=flat-square&color=38BDF8)](https://github.com/ZarakiTweaks/Z-Tweaks-FA/releases)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-34D399?style=flat-square&logo=android&logoColor=white)](https://github.com/ZarakiTweaks/Z-Tweaks-FA/releases/latest)
-[![Backends](https://img.shields.io/badge/Root%20%7C%20Shizuku%20%7C%20ADB-111318?style=flat-square)](#privileged-access-backends)
+[![Rust Core](https://img.shields.io/badge/Rust%20JNI%20Core-arm64--v8a-F97316?style=flat-square&logo=rust&logoColor=white)](#rust-native-core)
+[![Backends](https://img.shields.io/badge/Root%20%7C%20Shizuku%20%7C%20Wireless-111318?style=flat-square)](#privileged-access-backends)
 
 </div>
 
-Z-Tweaks FA is a Jetpack Compose system utility for **OnePlus / OxygenOS / ColorOS** devices. It delivers flagship animations, real-time system blur controls, Live Alerts management, live device telemetry, an interactive Other Storage inspector, and reversible optimization profiles over **Root (`su`)**, **Shizuku**, or **Wireless Debugging**.
+Z-Tweaks FA is a Jetpack Compose + Rust JNI system utility for **OnePlus / OxygenOS / ColorOS** devices. It delivers full **Light & Dark** themes, **App Dock Customization**, a **Custom App Debloater** with verified APK/split-APK backup & restore, a standalone **Background Freezer**, flagship animations, real-time system blur controls, Live Alerts management, live device telemetry, and reversible optimization profiles over **Root (`su`)**, **Shizuku**, or **Wireless Debugging**.
 
 ---
 
 ## 📱 Screenshots
 
+### Light Mode (v4.5.1)
+<p align="center">
+  <table>
+    <tr>
+      <td align="center"><b>Home</b></td>
+      <td align="center"><b>Tweaks</b></td>
+      <td align="center"><b>Optimize</b></td>
+      <td align="center"><b>Settings</b></td>
+      <td align="center"><b>Background Freezer</b></td>
+    </tr>
+    <tr>
+      <td><img src="screenshots/home-light.jpg" alt="Z-Tweaks FA Home Light" width="175" /></td>
+      <td><img src="screenshots/tweaks-light.jpg" alt="Z-Tweaks FA Tweaks Light" width="175" /></td>
+      <td><img src="screenshots/optimize-light.jpg" alt="Z-Tweaks FA Optimize Light" width="175" /></td>
+      <td><img src="screenshots/settings-light.jpg" alt="Z-Tweaks FA Settings Light" width="175" /></td>
+      <td><img src="screenshots/freezer-light.jpg" alt="Z-Tweaks FA Freezer Light" width="175" /></td>
+    </tr>
+  </table>
+</p>
+
+### Dark Mode
 <p align="center">
   <table>
     <tr>
@@ -26,17 +48,26 @@ Z-Tweaks FA is a Jetpack Compose system utility for **OnePlus / OxygenOS / Color
       <td align="center"><b>Settings</b></td>
     </tr>
     <tr>
-      <td><img src="screenshots/home.jpg" alt="Z-Tweaks FA Home" width="210" /></td>
-      <td><img src="screenshots/tweaks.jpg" alt="Z-Tweaks FA Tweaks" width="210" /></td>
-      <td><img src="screenshots/optimize.jpg" alt="Z-Tweaks FA Optimize" width="210" /></td>
-      <td><img src="screenshots/settings.jpg" alt="Z-Tweaks FA Settings" width="210" /></td>
+      <td><img src="screenshots/home.jpg" alt="Z-Tweaks FA Home Dark" width="200" /></td>
+      <td><img src="screenshots/tweaks.jpg" alt="Z-Tweaks FA Tweaks Dark" width="200" /></td>
+      <td><img src="screenshots/optimize.jpg" alt="Z-Tweaks FA Optimize Dark" width="200" /></td>
+      <td><img src="screenshots/settings.jpg" alt="Z-Tweaks FA Settings Dark" width="200" /></td>
     </tr>
   </table>
 </p>
 
 ---
 
-## ✨ What's New in v4.3.2
+## ✨ What's New in v4.5.1
+
+- **Complete Light, Dark & System Default Theme Support**: Every screen, card, dialog, status bar, and navigation dock adapts seamlessly across **Light**, **Dark**, and **System default** modes with startup flash prevention and 5 color palettes.
+- **App Dock Customization (under Themes)**: Live responsive preview (Light/Dark sample switcher) with **Blur intensity**, **Dock transparency**, **Corner radius**, **Border opacity/thickness**, and **Edge / Contour Glow** (including **White**, **Auto**, and custom colors) with **Apply / Cancel / Reset**.
+- **Custom App Debloater + APK Backup & Restore (under Optimize)**: Full package visibility (`QUERY_ALL_PACKAGES`), automatic preselection from the Z-Tweaks preset, safety badges (`RECOMMENDED`, `OPTIONAL`, `CAUTION`, `PROTECTED`), verified base + split-APK backups before removal, persistent removal records, and individual/batch restore.
+- **Standalone Background Freezer Module (under Optimize)**: Screen-lock delay timer (`10s–300s`), automatic unlock cancellation, protected-app enforcement, per-app status & reason explanations (`Disabled`, `Waiting`, `Frozen`, `Restored`, `Unavailable`), and manual unfreeze.
+- **Rust Native Core (`libztweaks_core.so`)**: Panic-safe JNI library (`arm64-v8a`, 16 KB page-aligned) powering package safety rules, backup/restore validation, freezer state machine, and dock/theme sanitization.
+- **Redesigned ZT Launcher Icon & Polished Update Notes**: Crisp geometric **ZT** adaptive icon + monochrome themed icon, and a scrollable, cleanly formatted **Update Available** dialog.
+
+### Previously in v4.3.2
 
 - **Complete Optimize Tab Upgrade**: Redesigned option tiles with custom multicolour vector icons, real **ON/OFF** toggles with per-profile backup & restore, key-ownership conflict tracking, **Qualcomm SoC detection** for **Processor Optimizer**, compact **Select Compilation Profile** dialog (**Everything** / **Speed Profile** / **Speed**), and a unified **Debloater** toggle that snapshots and restores exact original package states.
 - **Live System Telemetry Refresh**: Tap anywhere on the redesigned **Live System Telemetry** card for an animated instant refresh of storage, RAM, and thermal readings with live status feedback.

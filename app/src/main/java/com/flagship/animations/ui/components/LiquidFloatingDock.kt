@@ -28,6 +28,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.flagship.animations.core.DockConfig
+import com.flagship.animations.ui.theme.LocalIsDarkTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.Home
@@ -99,10 +102,12 @@ fun LiquidFloatingDock(
     modifier: Modifier = Modifier,
     backdropLayer: GraphicsLayer? = null,
     backdropOriginInRoot: Offset = Offset.Zero,
-    backdropInvalidateKey: () -> Int = { 0 }
+    backdropInvalidateKey: () -> Int = { 0 },
+    dockConfig: DockConfig = DockConfig()
 ) {
     val tabs = DockTab.entries
     val accentColor = MaterialTheme.colorScheme.primary
+    val isDark = LocalIsDarkTheme.current
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
@@ -110,6 +115,7 @@ fun LiquidFloatingDock(
     val onSelectTabState by rememberUpdatedState(onSelectTab)
     val selectedTabState by rememberUpdatedState(selectedTab)
     val supportsRealBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val dockShape = remember(dockConfig.cornerRadiusDp) { RoundedCornerShape(dockConfig.cornerRadiusDp.dp) }
 
     // Track dock top-left in root coordinates so the backdrop slice aligns pixel-for-pixel
     var dockOriginInRoot by remember { mutableStateOf(Offset.Zero) }
@@ -156,9 +162,9 @@ fun LiquidFloatingDock(
         label = "liquid_touch_glow"
     )
 
-    val blurRadiusPx = with(density) { 22.dp.toPx() }
+    val blurRadiusPx = with(density) { dockConfig.blurRadiusDp.dp.toPx() }
     val backdropBlurEffect = remember(supportsRealBlur, blurRadiusPx) {
-        if (supportsRealBlur) {
+        if (supportsRealBlur && blurRadiusPx >= 0.5f) {
             AndroidRenderEffect.createBlurEffect(
                 blurRadiusPx,
                 blurRadiusPx,
@@ -169,37 +175,62 @@ fun LiquidFloatingDock(
         }
     }
 
-    val glassTint = remember(supportsRealBlur) {
-        if (supportsRealBlur) Color(0xFF141720).copy(alpha = 0.42f)
-        else Color(0xFF12151E).copy(alpha = 0.88f)
+    val fillAlpha = if (supportsRealBlur) {
+        (1f - dockConfig.transparency).coerceIn(0.05f, 1f)
+    } else {
+        (1f - dockConfig.transparency * 0.45f).coerceIn(0.65f, 0.96f)
     }
-    val outerRimBrush = remember {
+    val baseGlassColor = remember(isDark, dockConfig.autoThemeColor, dockConfig.customBgColorArgb) {
+        if (dockConfig.autoThemeColor || dockConfig.customBgColorArgb == null) {
+            if (isDark) Color(0xFF141720) else Color(0xFFF7F8FD)
+        } else {
+            Color(dockConfig.customBgColorArgb)
+        }
+    }
+    val glassTint = baseGlassColor.copy(alpha = fillAlpha)
+    val rimBaseColor = if (isDark) Color.White else Color(0xFF181B28)
+    val outerRimBrush = remember(rimBaseColor, dockConfig.borderOpacity) {
+        val op = dockConfig.borderOpacity.coerceIn(0f, 1f)
         Brush.verticalGradient(
-            0f to Color.White.copy(alpha = 0.36f),
-            0.35f to Color.White.copy(alpha = 0.10f),
-            0.70f to Color.White.copy(alpha = 0.06f),
-            1f to Color.White.copy(alpha = 0.22f)
+            0f to rimBaseColor.copy(alpha = op),
+            0.35f to rimBaseColor.copy(alpha = op * 0.28f),
+            0.70f to rimBaseColor.copy(alpha = op * 0.18f),
+            1f to rimBaseColor.copy(alpha = op * 0.62f)
         )
     }
-    val innerSheenBrush = remember {
+    val glowColor = remember(accentColor, dockConfig.edgeGlowColorArgb) {
+        dockConfig.edgeGlowColorArgb?.let { Color(it) } ?: accentColor
+    }
+    val innerSheenBrush = remember(isDark) {
+        val sheenColor = if (isDark) Color.White else Color.White
+        val topAlpha = if (isDark) 0.14f else 0.42f
         Brush.verticalGradient(
-            0f to Color.White.copy(alpha = 0.14f),
-            0.40f to Color.White.copy(alpha = 0.02f),
+            0f to sheenColor.copy(alpha = topAlpha),
+            0.40f to sheenColor.copy(alpha = 0.03f),
             1f to Color.Transparent
         )
     }
-    val lensFillBrush = remember(accentColor) {
-        Brush.verticalGradient(
-            0f to Color.White.copy(alpha = 0.22f),
-            0.55f to accentColor.copy(alpha = 0.18f),
-            1f to Color.White.copy(alpha = 0.08f)
-        )
+    val lensFillBrush = remember(accentColor, isDark) {
+        if (isDark) {
+            Brush.verticalGradient(
+                0f to Color.White.copy(alpha = 0.22f),
+                0.55f to accentColor.copy(alpha = 0.18f),
+                1f to Color.White.copy(alpha = 0.08f)
+            )
+        } else {
+            Brush.verticalGradient(
+                0f to accentColor.copy(alpha = 0.18f),
+                0.55f to accentColor.copy(alpha = 0.12f),
+                1f to Color.White.copy(alpha = 0.35f)
+            )
+        }
     }
-    val lensRimBrush = remember(accentColor) {
+    val lensRimBrush = remember(accentColor, isDark) {
+        val edge = if (isDark) Color.White else accentColor
         Brush.verticalGradient(
-            0f to Color.White.copy(alpha = 0.48f),
+            0f to edge.copy(alpha = 0.48f),
             0.5f to accentColor.copy(alpha = 0.22f),
-            1f to Color.White.copy(alpha = 0.26f)
+            1f to edge.copy(alpha = 0.26f)
         )
     }
 
@@ -226,13 +257,30 @@ fun LiquidFloatingDock(
                     scaleY = dockPressScale
                 }
                 .shadow(
-                    elevation = 22.dp,
-                    shape = CircleShape,
-                    ambientColor = Color.Black.copy(alpha = 0.58f),
-                    spotColor = Color.Black.copy(alpha = 0.65f)
+                    elevation = if (dockConfig.edgeGlowEnabled) (10 + dockConfig.edgeGlowIntensity * 14).dp else 20.dp,
+                    shape = dockShape,
+                    ambientColor = if (dockConfig.edgeGlowEnabled) glowColor.copy(alpha = dockConfig.edgeGlowIntensity * 0.50f) else Color.Black.copy(alpha = if (isDark) 0.58f else 0.18f),
+                    spotColor = if (dockConfig.edgeGlowEnabled) glowColor.copy(alpha = dockConfig.edgeGlowIntensity * 0.62f) else Color.Black.copy(alpha = if (isDark) 0.65f else 0.22f)
                 )
-                .clip(CircleShape)
-                .border(width = 1.dp, brush = outerRimBrush, shape = CircleShape)
+                .clip(dockShape)
+                .then(
+                    if (dockConfig.borderThicknessDp > 0.05f && dockConfig.borderOpacity > 0.01f) {
+                        Modifier.border(width = dockConfig.borderThicknessDp.dp, brush = outerRimBrush, shape = dockShape)
+                    } else {
+                        Modifier
+                    }
+                )
+                .then(
+                    if (dockConfig.edgeGlowEnabled && dockConfig.edgeGlowIntensity > 0.01f) {
+                        Modifier.border(
+                            width = dockConfig.edgeGlowWidthDp.dp,
+                            color = glowColor.copy(alpha = (dockConfig.edgeGlowIntensity * (if (isDark) 0.55f else 0.65f)).coerceIn(0f, 1f)),
+                            shape = dockShape
+                        )
+                    } else {
+                        Modifier
+                    }
+                )
         ) {
             // Layer 1: Live blurred backdrop captured from scrolling content behind the dock
             if (backdropLayer != null && supportsRealBlur && backdropBlurEffect != null && dockMeasured) {
@@ -389,12 +437,10 @@ fun LiquidFloatingDock(
                         val isSelected = tab == selectedTab
                         val proximity = (1f - abs(activeIndex - tab.ordinal)).coerceIn(0f, 1f)
                         val iconScale = 0.96f + (0.08f * proximity)
+                        val activeTint = if (isDark) Color.White else accentColor
+                        val inactiveTint = if (isDark) Color.White.copy(alpha = 0.58f) else Color(0xFF3E445A)
                         val tint by animateColorAsState(
-                            targetValue = if (isSelected || proximity > 0.55f) {
-                                Color.White
-                            } else {
-                                Color.White.copy(alpha = 0.58f)
-                            },
+                            targetValue = if (isSelected || proximity > 0.55f) activeTint else inactiveTint,
                             label = "liquid_tab_tint_${tab.name}"
                         )
 

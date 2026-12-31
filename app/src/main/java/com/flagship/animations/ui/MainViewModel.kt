@@ -26,7 +26,11 @@ import com.flagship.animations.engine.StepState
 import com.flagship.animations.engine.TpPipelineStep
 import com.flagship.animations.engine.TransitionPlayerSetup
 import com.flagship.animations.engine.TweakOption
+import com.flagship.animations.core.DockConfig
+import com.flagship.animations.freezer.FreezerController
 import com.flagship.animations.ui.theme.AppThemeId
+import com.flagship.animations.ui.theme.ThemeMode
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -80,6 +84,8 @@ data class UiState(
     val injectedTweakIds: Set<String> = emptySet(),
     val compileMode: String = "everything",
     val selectedTheme: AppThemeId = AppThemeId.ZT_VIOLET,
+    val themeMode: ThemeMode = ThemeMode.DARK,
+    val dockConfig: DockConfig = DockConfig(),
     val tweaks: TweaksState = TweaksState(),
     val logs: List<String> = listOf("Ready. Connect via Root, Shizuku, Wireless ADB, or USB Debugging.")
 )
@@ -92,6 +98,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val adb = AdbClientManager.getInstance(application)
     private val tpSetup = TransitionPlayerSetup(application)
     private val optEngine = OptimizationEngine(application)
+    val freezerController = FreezerController(
+        context = application,
+        isBackendAvailable = { adb.checkConnected() },
+        executeShell = { cmd ->
+            val res = adb.execShell(cmd)
+            (res.exitCode == 0) to res.output
+        }
+    )
 
     private fun loadSavedTweaksState(): TweaksState = TweaksState(
         aodEnabled = memoryPrefs.getBoolean("aodEnabled", false),
@@ -131,6 +145,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             selectedTheme = runCatching {
                 AppThemeId.valueOf(prefs.getString("selected_theme", AppThemeId.ZT_VIOLET.name)!!)
             }.getOrDefault(AppThemeId.ZT_VIOLET),
+            themeMode = ThemeMode.parse(prefs.getString("theme_mode", ThemeMode.DARK.name)),
+            dockConfig = DockConfig.load(application),
             injectedTweakIds = memoryPrefs.getStringSet("injectedTweakIds", emptySet())?.toSet() ?: emptySet(),
             tweaks = loadSavedTweaksState(),
             isQualcommDevice = OptimizationEngine.detectLocalChipset().isQualcomm,
@@ -171,6 +187,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         runCatching {
             rikka.shizuku.Shizuku.addRequestPermissionResultListener(shizukuPermissionListener)
         }
+        runCatching { freezerController.registerLifecycleObserver() }
         viewModelScope.launch {
             adb.connectionMode.collect { mode ->
                 _uiState.update {
@@ -331,6 +348,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun selectTheme(themeId: AppThemeId) {
         prefs.edit().putString("selected_theme", themeId.name).apply()
         _uiState.update { it.copy(selectedTheme = themeId) }
+    }
+
+    fun selectThemeMode(mode: ThemeMode) {
+        prefs.edit().putString("theme_mode", mode.name).apply()
+        _uiState.update { it.copy(themeMode = mode) }
+    }
+
+    fun updateDockConfig(config: DockConfig) {
+        val clean = config.sanitized()
+        DockConfig.save(getApplication(), clean)
+        _uiState.update { it.copy(dockConfig = clean) }
+    }
+
+    fun execShellSync(cmd: String): Pair<Boolean, String> = runBlocking {
+        val res = adb.execShell(cmd)
+        (res.exitCode == 0) to res.output
     }
 
     fun launchNotificationPairingHelper() {
@@ -1100,6 +1133,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         runCatching {
             rikka.shizuku.Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener)
         }
+        runCatching { freezerController.unregisterLifecycleObserver() }
         discoveryHelper.stopDiscovery()
         super.onCleared()
     }
